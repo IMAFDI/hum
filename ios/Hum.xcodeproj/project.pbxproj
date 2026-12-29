@@ -1,0 +1,581 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		09B8A58E5B3BF9F24F096DA5 /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36567DB440DEB40EB15C4DD1 /* ZipArchive.swift */; };
+		0CD06577097D61B728D41C26 /* ExploreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEA272558BA2621ABCAD926F /* ExploreView.swift */; };
+		1443AA5685EE49F7F25BD8D6 /* NowPlayingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739EB4E52017772CB2244C4A /* NowPlayingView.swift */; };
+		17CB0D5F7B0ECB18EA7BADF9 /* HumApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BA43173A56405BBEC9D61C1 /* HumApp.swift */; };
+		1D124D63FD749BD779976BB6 /* Lyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78B91FD3B9ABCD3980AE106A /* Lyrics.swift */; };
+		286E5CF77CF2FF3EA188AD95 /* YouTubeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 90D66C81C33F5CBD1E6BE3EF /* YouTubeKit */; };
+		28A5B4ED8BA84FB43120AF0E /* YouTubeAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 021373F0CC12F4AD03131A53 /* YouTubeAPI.swift */; };
+		3647D996168C1F13B01272A1 /* TasteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36A2A2FF9A46408BE7D11E8 /* TasteView.swift */; };
+		3A2666E3585CEB7638F44EDA /* spotify.zip in Resources */ = {isa = PBXBuildFile; fileRef = 577B0762C8135C26D66AFD14 /* spotify.zip */; };
+		3BD0F4F584400F1E31B232DC /* TitleCleaner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 328AF8B62ED893CA4BB86AD2 /* TitleCleaner.swift */; };
+		4AF9C2FB3FC5E689FAE45DB9 /* Recommender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E686C5B4E6274329601757F /* Recommender.swift */; };
+		4D919A719BC9DDD9D3A342E3 /* AudioStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EBE05862E96EDB4C4A9714 /* AudioStream.swift */; };
+		5417186167AC8DEA49400CEC /* Matcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = C19CE65727CF952F268515E9 /* Matcher.swift */; };
+		55F9D986B20EC22AD75202E4 /* Splash.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A7F6F0AF46F85DEF67CE40 /* Splash.swift */; };
+		5C941230B2ADD008F6383505 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C4B8F80E963193CB681810 /* Library.swift */; };
+		5FB4927650F869EBF0E865F5 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6F85185C0D005A43DA7AE05 /* Components.swift */; };
+		6A6C2303DCFACCD17A97149A /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51D39FB1222D3BEA5CACFD2E /* SetupView.swift */; };
+		7936C377E138671EB1745B5F /* SpotifyArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16B2E927ACFE5A18EB642F81 /* SpotifyArchive.swift */; };
+		7D3DF5B0A922AF183F31038B /* TracksPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF8D8961503A9437B6D22F2 /* TracksPage.swift */; };
+		80F721E5698F5C6B02B4590C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 59C8F2F8CBB9F8DA81158045 /* Assets.xcassets */; };
+		851FA45E2CB5F6FF306BE07F /* Gate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DF58A478C08998744A47F7F /* Gate.swift */; };
+		8CE3329DEF0079A27337A6A2 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFEF1F781F3C0022380CA34A /* HomeView.swift */; };
+		94F6C44B34C76892BD8F5D9D /* PlayQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FE2C1393410FD66ABADD076 /* PlayQueue.swift */; };
+		99D7DBE16CEC65504EEB08B5 /* MoveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2052AA14133250764936683E /* MoveView.swift */; };
+		9FA1260C20AAE9DBE489CC3C /* RightForNow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01195196133FD85571DD6DBF /* RightForNow.swift */; };
+		AAEC7698995ACE9BFDFF9E48 /* HumMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CD8B9B1CB16814D5DD2F183 /* HumMark.swift */; };
+		C9A99FDCF807E3A07AD9261D /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EFE5B8C546912B4685A45FC /* LibraryView.swift */; };
+		CF16AA5A16C37A71D7D0FC43 /* HumTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC227538F29431FF86BEF0B /* HumTests.swift */; };
+		E7C679F7C6715FFB53AC21FA /* Taste.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3463065AC5C6856802B6D47 /* Taste.swift */; };
+		F0C6CDC1665238627E02706B /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4B7DFC29392B84AE495B682 /* Player.swift */; };
+		F2ECB8CE1CBEA9880D320C69 /* LyricsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9197B8CC331A8B89E991B5BF /* LyricsView.swift */; };
+		F493C436E66F915CC1240300 /* ArtistGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7312BDD30E3B9186C220EEA /* ArtistGuide.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		9D63F28EE91427924CEDB1BC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E425939C5CA0C362C19A027F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F8ABEF288E9CC1E1D1881F9F;
+			remoteInfo = Hum;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		01195196133FD85571DD6DBF /* RightForNow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RightForNow.swift; sourceTree = "<group>"; };
+		021373F0CC12F4AD03131A53 /* YouTubeAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeAPI.swift; sourceTree = "<group>"; };
+		16B2E927ACFE5A18EB642F81 /* SpotifyArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotifyArchive.swift; sourceTree = "<group>"; };
+		2052AA14133250764936683E /* MoveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoveView.swift; sourceTree = "<group>"; };
+		2BA43173A56405BBEC9D61C1 /* HumApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumApp.swift; sourceTree = "<group>"; };
+		328AF8B62ED893CA4BB86AD2 /* TitleCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleCleaner.swift; sourceTree = "<group>"; };
+		36567DB440DEB40EB15C4DD1 /* ZipArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchive.swift; sourceTree = "<group>"; };
+		3E686C5B4E6274329601757F /* Recommender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recommender.swift; sourceTree = "<group>"; };
+		51D39FB1222D3BEA5CACFD2E /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		577B0762C8135C26D66AFD14 /* spotify.zip */ = {isa = PBXFileReference; lastKnownFileType = archive.zip; path = spotify.zip; sourceTree = "<group>"; };
+		585010E332D2C8FFD45F5DF1 /* HumTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HumTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		59C8F2F8CBB9F8DA81158045 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		6FBCFF9AD6EF5660A3B48A2E /* Hum.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Hum.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		739EB4E52017772CB2244C4A /* NowPlayingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingView.swift; sourceTree = "<group>"; };
+		78B91FD3B9ABCD3980AE106A /* Lyrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lyrics.swift; sourceTree = "<group>"; };
+		7CD8B9B1CB16814D5DD2F183 /* HumMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumMark.swift; sourceTree = "<group>"; };
+		7EFE5B8C546912B4685A45FC /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		9197B8CC331A8B89E991B5BF /* LyricsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsView.swift; sourceTree = "<group>"; };
+		98C4B8F80E963193CB681810 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		9DF58A478C08998744A47F7F /* Gate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gate.swift; sourceTree = "<group>"; };
+		9FE2C1393410FD66ABADD076 /* PlayQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayQueue.swift; sourceTree = "<group>"; };
+		A1EBE05862E96EDB4C4A9714 /* AudioStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioStream.swift; sourceTree = "<group>"; };
+		A6F85185C0D005A43DA7AE05 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		B36A2A2FF9A46408BE7D11E8 /* TasteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasteView.swift; sourceTree = "<group>"; };
+		C19CE65727CF952F268515E9 /* Matcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Matcher.swift; sourceTree = "<group>"; };
+		C3463065AC5C6856802B6D47 /* Taste.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Taste.swift; sourceTree = "<group>"; };
+		CAC227538F29431FF86BEF0B /* HumTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HumTests.swift; sourceTree = "<group>"; };
+		CBF8D8961503A9437B6D22F2 /* TracksPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracksPage.swift; sourceTree = "<group>"; };
+		CEA272558BA2621ABCAD926F /* ExploreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExploreView.swift; sourceTree = "<group>"; };
+		D4B7DFC29392B84AE495B682 /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
+		DFEF1F781F3C0022380CA34A /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		E4A7F6F0AF46F85DEF67CE40 /* Splash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Splash.swift; sourceTree = "<group>"; };
+		ECB448AE9681FDC3CD5366F9 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		F7312BDD30E3B9186C220EEA /* ArtistGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtistGuide.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		31732D4388B4C377D3577FA7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				286E5CF77CF2FF3EA188AD95 /* YouTubeKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		34477696C4AC48E631294B53 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				CAC227538F29431FF86BEF0B /* HumTests.swift */,
+				F740B6C89FE41163D0935A41 /* Fixtures */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		351F2304DFCDE3703A604B16 = {
+			isa = PBXGroup;
+			children = (
+				997A29E125EF8BFD77A08C43 /* ios */,
+				7EB7F211C68F5BFD2A807278 /* Sources */,
+				34477696C4AC48E631294B53 /* Tests */,
+				F445627DA0DD0026192EE98F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7EB7F211C68F5BFD2A807278 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F7312BDD30E3B9186C220EEA /* ArtistGuide.swift */,
+				59C8F2F8CBB9F8DA81158045 /* Assets.xcassets */,
+				A1EBE05862E96EDB4C4A9714 /* AudioStream.swift */,
+				A6F85185C0D005A43DA7AE05 /* Components.swift */,
+				CEA272558BA2621ABCAD926F /* ExploreView.swift */,
+				9DF58A478C08998744A47F7F /* Gate.swift */,
+				DFEF1F781F3C0022380CA34A /* HomeView.swift */,
+				2BA43173A56405BBEC9D61C1 /* HumApp.swift */,
+				7CD8B9B1CB16814D5DD2F183 /* HumMark.swift */,
+				98C4B8F80E963193CB681810 /* Library.swift */,
+				7EFE5B8C546912B4685A45FC /* LibraryView.swift */,
+				78B91FD3B9ABCD3980AE106A /* Lyrics.swift */,
+				9197B8CC331A8B89E991B5BF /* LyricsView.swift */,
+				C19CE65727CF952F268515E9 /* Matcher.swift */,
+				2052AA14133250764936683E /* MoveView.swift */,
+				739EB4E52017772CB2244C4A /* NowPlayingView.swift */,
+				D4B7DFC29392B84AE495B682 /* Player.swift */,
+				9FE2C1393410FD66ABADD076 /* PlayQueue.swift */,
+				3E686C5B4E6274329601757F /* Recommender.swift */,
+				01195196133FD85571DD6DBF /* RightForNow.swift */,
+				51D39FB1222D3BEA5CACFD2E /* SetupView.swift */,
+				E4A7F6F0AF46F85DEF67CE40 /* Splash.swift */,
+				16B2E927ACFE5A18EB642F81 /* SpotifyArchive.swift */,
+				C3463065AC5C6856802B6D47 /* Taste.swift */,
+				B36A2A2FF9A46408BE7D11E8 /* TasteView.swift */,
+				328AF8B62ED893CA4BB86AD2 /* TitleCleaner.swift */,
+				CBF8D8961503A9437B6D22F2 /* TracksPage.swift */,
+				021373F0CC12F4AD03131A53 /* YouTubeAPI.swift */,
+				36567DB440DEB40EB15C4DD1 /* ZipArchive.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		997A29E125EF8BFD77A08C43 /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				ECB448AE9681FDC3CD5366F9 /* Config.xcconfig */,
+			);
+			name = ios;
+			path = .;
+			sourceTree = "<group>";
+		};
+		F445627DA0DD0026192EE98F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6FBCFF9AD6EF5660A3B48A2E /* Hum.app */,
+				585010E332D2C8FFD45F5DF1 /* HumTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F740B6C89FE41163D0935A41 /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				577B0762C8135C26D66AFD14 /* spotify.zip */,
+			);
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		52E4617BB2E0DB6144876107 /* HumTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FB0A5FA0313DB0DAB6EFA366 /* Build configuration list for PBXNativeTarget "HumTests" */;
+			buildPhases = (
+				7304D3FA1299CB2F858CAD8A /* Sources */,
+				E927151676D3C2F5C77EE39F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				2F7D2FC0A90DA691342EB810 /* PBXTargetDependency */,
+			);
+			name = HumTests;
+			packageProductDependencies = (
+			);
+			productName = HumTests;
+			productReference = 585010E332D2C8FFD45F5DF1 /* HumTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		F8ABEF288E9CC1E1D1881F9F /* Hum */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 92C18D51EB8F9D9623001665 /* Build configuration list for PBXNativeTarget "Hum" */;
+			buildPhases = (
+				AB99A45A5E8C58A9FB291B3E /* Sources */,
+				2321F28EAE7183F30A2A4053 /* Resources */,
+				31732D4388B4C377D3577FA7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Hum;
+			packageProductDependencies = (
+				90D66C81C33F5CBD1E6BE3EF /* YouTubeKit */,
+			);
+			productName = Hum;
+			productReference = 6FBCFF9AD6EF5660A3B48A2E /* Hum.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E425939C5CA0C362C19A027F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					52E4617BB2E0DB6144876107 = {
+						ProvisioningStyle = Automatic;
+					};
+					F8ABEF288E9CC1E1D1881F9F = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 11BD23F4FB89262B2E09EB4F /* Build configuration list for PBXProject "Hum" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 351F2304DFCDE3703A604B16;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				9E1BA5E9E570121380DB5AAA /* XCRemoteSwiftPackageReference "YouTubeKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F445627DA0DD0026192EE98F /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F8ABEF288E9CC1E1D1881F9F /* Hum */,
+				52E4617BB2E0DB6144876107 /* HumTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2321F28EAE7183F30A2A4053 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				80F721E5698F5C6B02B4590C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E927151676D3C2F5C77EE39F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A2666E3585CEB7638F44EDA /* spotify.zip in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7304D3FA1299CB2F858CAD8A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CF16AA5A16C37A71D7D0FC43 /* HumTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB99A45A5E8C58A9FB291B3E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F493C436E66F915CC1240300 /* ArtistGuide.swift in Sources */,
+				4D919A719BC9DDD9D3A342E3 /* AudioStream.swift in Sources */,
+				5FB4927650F869EBF0E865F5 /* Components.swift in Sources */,
+				0CD06577097D61B728D41C26 /* ExploreView.swift in Sources */,
+				851FA45E2CB5F6FF306BE07F /* Gate.swift in Sources */,
+				8CE3329DEF0079A27337A6A2 /* HomeView.swift in Sources */,
+				17CB0D5F7B0ECB18EA7BADF9 /* HumApp.swift in Sources */,
+				AAEC7698995ACE9BFDFF9E48 /* HumMark.swift in Sources */,
+				5C941230B2ADD008F6383505 /* Library.swift in Sources */,
+				C9A99FDCF807E3A07AD9261D /* LibraryView.swift in Sources */,
+				1D124D63FD749BD779976BB6 /* Lyrics.swift in Sources */,
+				F2ECB8CE1CBEA9880D320C69 /* LyricsView.swift in Sources */,
+				5417186167AC8DEA49400CEC /* Matcher.swift in Sources */,
+				99D7DBE16CEC65504EEB08B5 /* MoveView.swift in Sources */,
+				1443AA5685EE49F7F25BD8D6 /* NowPlayingView.swift in Sources */,
+				94F6C44B34C76892BD8F5D9D /* PlayQueue.swift in Sources */,
+				F0C6CDC1665238627E02706B /* Player.swift in Sources */,
+				4AF9C2FB3FC5E689FAE45DB9 /* Recommender.swift in Sources */,
+				9FA1260C20AAE9DBE489CC3C /* RightForNow.swift in Sources */,
+				6A6C2303DCFACCD17A97149A /* SetupView.swift in Sources */,
+				55F9D986B20EC22AD75202E4 /* Splash.swift in Sources */,
+				7936C377E138671EB1745B5F /* SpotifyArchive.swift in Sources */,
+				E7C679F7C6715FFB53AC21FA /* Taste.swift in Sources */,
+				3647D996168C1F13B01272A1 /* TasteView.swift in Sources */,
+				3BD0F4F584400F1E31B232DC /* TitleCleaner.swift in Sources */,
+				7D3DF5B0A922AF183F31038B /* TracksPage.swift in Sources */,
+				28A5B4ED8BA84FB43120AF0E /* YouTubeAPI.swift in Sources */,
+				09B8A58E5B3BF9F24F096DA5 /* ZipArchive.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2F7D2FC0A90DA691342EB810 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F8ABEF288E9CC1E1D1881F9F /* Hum */;
+			targetProxy = 9D63F28EE91427924CEDB1BC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		B1D2775658350BBF26EC5600 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.imafdi.HumTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hum.app/Hum";
+			};
+			name = Debug;
+		};
+		C2B017A6FDD7257B610F2439 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(HUM_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E171F9CBB15F5D158FB049CE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(HUM_BUNDLE_ID)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E1C8092212C127C6DA913E71 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = ECB448AE9681FDC3CD5366F9 /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		E3A474E68BFCF9EEEE0A619B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = ECB448AE9681FDC3CD5366F9 /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		EE785581201F65CAE095A0CB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.imafdi.HumTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Hum.app/Hum";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		11BD23F4FB89262B2E09EB4F /* Build configuration list for PBXProject "Hum" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E3A474E68BFCF9EEEE0A619B /* Debug */,
+				E1C8092212C127C6DA913E71 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		92C18D51EB8F9D9623001665 /* Build configuration list for PBXNativeTarget "Hum" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C2B017A6FDD7257B610F2439 /* Debug */,
+				E171F9CBB15F5D158FB049CE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FB0A5FA0313DB0DAB6EFA366 /* Build configuration list for PBXNativeTarget "HumTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1D2775658350BBF26EC5600 /* Debug */,
+				EE785581201F65CAE095A0CB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		9E1BA5E9E570121380DB5AAA /* XCRemoteSwiftPackageReference "YouTubeKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/alexeichhorn/YouTubeKit.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.4.12;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		90D66C81C33F5CBD1E6BE3EF /* YouTubeKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9E1BA5E9E570121380DB5AAA /* XCRemoteSwiftPackageReference "YouTubeKit" */;
+			productName = YouTubeKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = E425939C5CA0C362C19A027F /* Project object */;
+}

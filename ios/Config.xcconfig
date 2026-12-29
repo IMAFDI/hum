@@ -1,0 +1,5 @@
+// Shared settings. To run Hum on your own iPhone, make a file called Local.xcconfig next to this one with:
+//   DEVELOPMENT_TEAM = your team ID
+//   HUM_BUNDLE_ID = something.of.your.own
+HUM_BUNDLE_ID = io.github.imafdi.hum
+#include? "Local.xcconfig"

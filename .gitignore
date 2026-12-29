@@ -1,0 +1,14 @@
+.DS_Store
+# iOS
+xcuserdata/
+ios/build/
+ios/Local.xcconfig
+# Android
+.gradle/
+.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+# Signing keys never belong in the repository.
+*.jks
+keystore.properties

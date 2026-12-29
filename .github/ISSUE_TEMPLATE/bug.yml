@@ -1,0 +1,39 @@
+name: Something is wrong
+description: A song doesn't play, something looks off, or Hum crashes
+labels: [bug]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Which app?
+      options: [Android, iPhone]
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Phone and system version
+      placeholder: Pixel 9, Android 16
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version of Hum
+      placeholder: 1.0.0
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If it's about one song, add its YouTube link. Please don't attach your Spotify file, it contains personal data.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we repeat it?
+      placeholder: |
+        1. Open …
+        2. Tap …
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Screenshots

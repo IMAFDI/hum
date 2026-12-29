@@ -1,0 +1,43 @@
+name: Hum
+options:
+  bundleIdPrefix: io.github.imafdi
+  deploymentTarget: { iOS: "26.1" }
+packages:
+  YouTubeKit:
+    url: https://github.com/alexeichhorn/YouTubeKit.git
+    from: 0.4.12
+configFiles: { Debug: Config.xcconfig, Release: Config.xcconfig }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  Hum:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    dependencies: [{ package: YouTubeKit }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(HUM_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Hum
+        UIBackgroundModes: [audio]
+        UILaunchScreen: { UIColorName: LaunchBackground }
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  HumTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: Hum }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+schemes:
+  Hum:
+    build: { targets: { Hum: all, HumTests: [test] } }
+    test: { targets: [HumTests] }
