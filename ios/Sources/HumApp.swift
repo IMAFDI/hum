@@ -67,10 +67,23 @@ struct RootView: View {
     }
 
     private func page(@ViewBuilder _ content: () -> some View) -> some View {
-        NavigationStack {
-            content().background(.ground)
+        Stack(root: content().background(.ground))
+    }
+}
+
+/// Its path can also be reached by buttons inside a list. See ShelfLink.
+private struct Stack<Root: View>: View {
+    let root: Root
+    @State private var path = NavigationPath()
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            root
                 .navigationDestination(for: TrackSource.self) { TracksPage(source: $0) }
-                .navigationDestination(for: Page.self) { page in if page == .taste { TasteView() } else { HiddenView() } }
+                .navigationDestination(for: Page.self) { page in
+                    switch page { case .taste: TasteView(); case .hidden: HiddenView(); case .artist(let name): ArtistPage(name: name) }
+                }
         }
+        .environment(\.openPage) { path.append($0) }
     }
 }

@@ -39,6 +39,30 @@ class YouTubeApi(private val client: OkHttpClient, val gate: Gate) {
     suspend fun search(query: String, length: Length = Length.ANY): List<Track> =
         tracks(post("search", mapOf("query" to query, "params" to length.code)), "videoRenderer")
 
+    class SearchPage(val tracks: List<Track>, val next: String?)
+
+    suspend fun searchPage(query: String) = page(post("search", mapOf("query" to query, "params" to Length.ANY.code)))
+    suspend fun more(token: String) = page(post("search", mapOf("continuation" to token)))
+    // Menus and filters carry tokens too. The one that continues the list stands in an entry of its own.
+    private fun page(json: JsonElement) = SearchPage(tracks(json, "videoRenderer"), all("continuationItemRenderer", json).firstNotNullOfOrNull { item -> all("continuationCommand", item).firstNotNullOfOrNull { it["token"].text() } })
+
+    enum class Order(val code: String) { VIEWS("CAMSAhAB"), THIS_YEAR("EgQIBRAB") }
+
+    /** Videos with the age YouTube gives them, such as "3 weeks ago". */
+    suspend fun dated(query: String, order: Order): List<Pair<Track, String>> =
+        all("videoRenderer", post("search", mapOf("query" to query, "params" to order.code))).mapNotNull { video -> fromVideo(video)?.let { it to label(video["publishedTimeText"]).orEmpty() } }
+
+    suspend fun playlists(query: String): List<OnlinePlaylist> = playlists(post("search", mapOf("query" to query, "params" to "EgIQAw==")))
+
+    /** A few songs from each search in turn, such as two favourite artists and a language. */
+    suspend fun blend(queries: List<String>): List<Track> = coroutineScope {
+        // By turns short and longer ones. Without a length, YouTube answers with hour-long mixes.
+        val found = queries.mapIndexed { i, query -> async { runCatching { search(query, if (i % 2 == 0) Length.UNDER_4_MINUTES else Length.FROM_4_TO_20_MINUTES).filter(::isSingleSong) }.onFailure { if (it !is IOException) throw it } } }.map { it.await() }
+        val lists = found.mapNotNull { it.getOrNull() }
+        if (lists.isEmpty()) found.first().getOrThrow()
+        (0 until 20).flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }.distinctBy(TasteModel::song)
+    }
+
     /** Single songs, without Shorts and hour-long compilations. */
     suspend fun songs(query: String): List<Track> = coroutineScope {
         val short = async { search(query, Length.UNDER_4_MINUTES).filter { it.duration >= 90 } }
@@ -156,9 +180,29 @@ class YouTubeApi(private val client: OkHttpClient, val gate: Gate) {
             val details = all("lockupMetadataViewModel", item).firstOrNull() ?: return null
             val title = (details["title"] as? JsonObject)?.get("content").text() ?: return null
             val length = all("thumbnailBadgeViewModel", item).firstNotNullOfOrNull { badge -> badge["text"].text()?.takeIf { ':' in it } } ?: return null
+            return Track(item["contentId"].text() ?: return null, title, byline(details), seconds(length))
+        }
+
+        /** The channel below the title. */
+        private fun byline(details: JsonObject): String {
             val rows = all("contentMetadataViewModel", details).firstOrNull()?.get("metadataRows") as? JsonArray
             val part = ((rows?.firstOrNull() as? JsonObject)?.get("metadataParts") as? JsonArray)?.firstOrNull() as? JsonObject
-            return Track(item["contentId"].text() ?: return null, title, (part?.get("text") as? JsonObject)?.get("content").text().orEmpty(), seconds(length))
+            return (part?.get("text") as? JsonObject)?.get("content").text().orEmpty()
+        }
+
+        private val collection = Regex("\\b(songs|hits|playlist|jukebox|mash-?up|non-?stop|top \\d+)\\b", RegexOption.IGNORE_CASE)
+        /** Not "Most Streamed Indian Songs 2026" and the like, which are charts and medleys. */
+        fun isSingleSong(track: Track) = track.duration in 90.0..480.0 && !track.isSpoken && track.tag != "Mix" && !track.name.contains(collection)
+
+        private val picture = Regex("/vi/([\\w-]{11})/")
+        fun playlists(json: JsonElement): List<OnlinePlaylist> = all("lockupViewModel", json).mapNotNull { item ->
+            // "RD…" are endless mixes, which can't be saved.
+            val id = item["contentId"].text()?.takeIf { it.startsWith("PL") || it.startsWith("OLAK") } ?: return@mapNotNull null
+            val details = all("lockupMetadataViewModel", item).firstOrNull() ?: return@mapNotNull null
+            val name = (details["title"] as? JsonObject)?.get("content").text() ?: return@mapNotNull null
+            val count = all("thumbnailBadgeViewModel", item).firstNotNullOfOrNull { it["text"].text() }?.filter(Char::isDigit)?.toIntOrNull() ?: 0
+            val url = all("thumbnailViewModel", item).firstNotNullOfOrNull { (((it["image"] as? JsonObject)?.get("sources") as? JsonArray)?.firstOrNull() as? JsonObject)?.get("url").text() }
+            OnlinePlaylist(id, name, byline(details), count, url?.let { picture.find(it) }?.let { Track(it.groupValues[1], name, "", 0.0) })
         }
 
         private fun seconds(clock: String) = clock.split(':').fold(0.0) { sum, part -> sum * 60 + (part.trim().toDoubleOrNull() ?: 0.0) }
@@ -204,11 +248,27 @@ class Catalog(private val api: YouTubeApi, private val store: Store) {
         cache[source]?.let { if (it.at > System.currentTimeMillis() - 3_600_000) return it.tracks }
         val tracks = when (source) {
             is TrackSource.Mix -> api.mix(source.seed.id)
-            is TrackSource.Search -> if (source.songsOnly) api.songs(source.query) else api.search(source.query)
+            is TrackSource.Search -> source.parts.let { if (it.size > 1) api.blend(it) else if (source.songsOnly) api.songs(source.query) else api.search(source.query) }
+            is TrackSource.Top -> return artist(source.name).top
+            is TrackSource.Online -> api.playlist(source.list.id).second
             else -> emptyList()
         }
         if (tracks.isNotEmpty()) cache[source] = Loaded(tracks, System.currentTimeMillis())
         return tracks
+    }
+
+    private val artists = ConcurrentHashMap<String, Pair<ArtistInfo, Long>>()
+
+    /** The artist page, remembered for an hour. */
+    suspend fun artist(name: String): ArtistInfo {
+        artists[name]?.let { (info, at) -> if (at > System.currentTimeMillis() - 3_600_000) return info }
+        return ArtistInfo.load(name, api).also { if (it.top.isNotEmpty()) artists[name] = it to System.currentTimeMillis() }
+    }
+
+    /** A search already brings the pictures of the artists it finds. */
+    fun remember(channels: List<YouTubeApi.Channel>) {
+        channels.filter { it.isArtist && it.photo != null }.forEach { photos.putIfAbsent(it.name.key(), it.photo!!) }
+        store.putString("artistPhotos", json.encodeToString(photos.toMap()))
     }
 
     /** Each artist is looked up only once. */
@@ -229,7 +289,8 @@ class Catalog(private val api: YouTubeApi, private val store: Store) {
         val saved = store.getString(key)?.let { runCatching { json.decodeFromString<Cover>(it) }.getOrNull() }
         if (saved != null && saved.query == source.query && saved.made > System.currentTimeMillis() - 7 * DAY &&
             cache[source].let { it == null || it.tracks.first() == saved.track }) return saved.track
-        val first = try { optionally { tracks(source) }.firstOrNull() } catch (_: IOException) { null } ?: return null
+        // A blend starts with the first song of its first search. The other searches can wait until it's opened.
+        val first = try { optionally { if (source.parts.size > 1) api.search(source.parts[0], YouTubeApi.Length.UNDER_4_MINUTES).firstOrNull(YouTubeApi::isSingleSong) else tracks(source).firstOrNull() } } catch (_: IOException) { null } ?: return null
         store.putString(key, json.encodeToString(Cover(source.query, System.currentTimeMillis(), first)))
         return first
     }

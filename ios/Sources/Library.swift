@@ -202,7 +202,7 @@ final class Library {
         case .podcasts: podcasts
         case .playlist(let id): playlists.first { $0.id == id }?.tracks ?? []
         case .artist(let name): songs.filter { $0.by == name }
-        case .mix, .search, .daily, .fresh: []
+        case .mix, .search, .daily, .fresh, .top, .online: []
         }
     }
 
@@ -215,7 +215,8 @@ final class Library {
         case .daily: "Daily Mix"
         case .fresh: "New for You"
         case .playlist(let id): playlists.first { $0.id == id }?.name ?? "Playlist"
-        case .artist(let name), .mix(let name, _), .search(let name, _, _): name
+        case .artist(let name), .mix(let name, _), .search(let name, _, _), .top(let name): name
+        case .online(let list): list.name
         }
     }
 
@@ -235,6 +236,15 @@ final class Library {
         playlists.insert(new, at: 0)
         stamp(new.id.uuidString)
         return new
+    }
+
+    func isSaved(_ list: OnlinePlaylist) -> Bool { playlists.contains { $0.youtubeID == list.id } }
+
+    func save(_ list: OnlinePlaylist, tracks: [Track]) {
+        guard !isSaved(list) else { return }
+        let new = Playlist(name: list.name, tracks: tracks, youtubeID: list.id)
+        playlists.insert(new, at: 0)
+        stamp(new.id.uuidString)
     }
 
     func isLiked(_ track: Track) -> Bool { liked.contains { $0.id == track.id } }

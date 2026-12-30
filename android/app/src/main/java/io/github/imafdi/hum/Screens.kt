@@ -17,6 +17,7 @@ sealed interface Page {
     data object Artists : Page
     data object Taste : Page
     data object Hidden : Page
+    data class Artist(val name: String) : Page
 }
 
 /** Which screen is showing. Every tab keeps its own way back. */

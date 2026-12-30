@@ -27,7 +27,7 @@ Free and open source, for iPhone and Android. No account, no ads, no tracking.
 - **Keeps playing.** In the background and with the screen off, with lock screen controls, queue, speed and sleep timer.
 - **Learns what you like.** A **Daily Mix** and a weekly **New for You**, made from what you play, like and skip. **Your taste** shows what Hum has learned, and you can correct it.
 - **Lyrics that follow.** Lines light up as they are sung. If they are off, tap the line you hear, and Hum remembers it for that song.
-- **Finds music your way.** By mood, from calm to energetic. By how much time you have. By search, or by a pasted YouTube link.
+- **Finds music your way.** Search songs, artists and playlists, with a page for every artist. Or go by mood, from calm to energetic, by how much time you have, or by a pasted YouTube link.
 - **Clean titles.** `Song (Official Video) | Label | 4K` becomes a song name, an artist and a tag. You can rename any song yourself.
 - **Brings your playlists.** From public YouTube playlists, and from Spotify with the file from its "Download your data".
 
@@ -139,7 +139,7 @@ Both apps are native, SwiftUI on iPhone and Jetpack Compose on Android. They sha
 | --- | --- |
 | `AudioStream` | Finds the sound of a video |
 | `Player`, `PlayQueue` | Playback, queue, speed and sleep timer |
-| `YouTubeAPI`, `Gate` | Search, mixes and playlists. `Gate` limits and paces the requests |
+| `YouTubeAPI`, `Search`, `Gate` | Search, artists, mixes and playlists. `Gate` limits and paces the requests |
 | `TitleCleaner`, `Names`, `ArtistGuide` | Turns YouTube titles into song, artist and tag. Your own names. Artists by language |
 | `Taste`, `Recommender` | What Hum knows about you, and the lists it makes from it |
 | `Lyrics` | Finds lyrics and picks the ones whose timing fits the video |

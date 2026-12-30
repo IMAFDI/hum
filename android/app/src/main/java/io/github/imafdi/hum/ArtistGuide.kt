@@ -107,10 +107,10 @@ object ArtistGuide {
         return result.take(count)
     }
 
-    fun similar(artist: String, shown: List<String>): List<String> {
+    fun similar(artist: String, shown: List<String>, count: Int = 2): List<String> {
         val key = artist.key()
         val group = languages.firstNotNullOfOrNull { (name, _) -> groups[name]?.firstOrNull { group -> group.any { it.key() == key } } }.orEmpty()
-        return group.filter { name -> name.key() != key && shown.none { it.key() == name.key() } }.take(2)
+        return group.filter { name -> name.key() != key && shown.none { it.key() == name.key() } }.take(count)
     }
 
     fun matching(text: String): List<String> =

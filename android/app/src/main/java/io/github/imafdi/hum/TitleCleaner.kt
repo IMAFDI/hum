@@ -271,7 +271,7 @@ object TitleCleaner {
         "4k", "8k", "hd", "hq", "eclipsa", "mv", "remaster", "remastered")
     private val weakNoise = setOf("music", "full", "song", "songs", "version", "new", "latest", "original", "with", "and", "dolby", "atmos",
         "slowed", "reverb", "live", "remix", "lofi", "lo", "fi", "acoustic", "cover", "karaoke", "unplugged",
-        "high", "quality", "exclusive", "out", "now", "jukebox", "mashup", "track", "film", "movie", "3d", "8d")
+        "high", "quality", "exclusive", "out", "now", "jukebox", "mashup", "track", "film", "movie", "3d", "8d", "animated")
 
     private fun rx(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE)
     private val podcast = rx("podcast|\\bep(isode)?\\.?\\s?#?\\d+|\\binterview\\b")
@@ -293,7 +293,7 @@ object TitleCleaner {
         // "Anuv Jain and Sony Music India"
         val and = name.lastIndexOf(" and ")
         if (and > 0 && isLabel(name.substring(and + 5))) return name.take(and)
-        return name.ifEmpty { s }
+        return spellings[name.key()] ?: name.ifEmpty { s }
     }
 
     private val label = rx("series|records?\\b|music\\b|saregama|\\btips\\b|\\byrf\\b|films?\\b|productions?\\b|entertainment|studios?\\b|company|lyri|lofi|official")
@@ -323,6 +323,8 @@ object TitleCleaner {
         "Kishore Kumar", "Lata Mangeshkar", "Mohammed Rafi", "Asha Bhosle", "Udit Narayan", "Alka Yagnik", "Kumar Sanu", "Mohit Chauhan",
         "A.R. Rahman", "A. R. Rahman", "Honey Singh", "Sidhu Moose Wala", "Vishal Mishra", "Anirudh Ravichander", "Sachin-Jigar", "Jasleen Royal",
         "B Praak", "Guru Randhawa", "Amrinder Gill", "Satinder Sartaaj", "Farhan Saeed", "Shankar Mahadevan", "Palak Muchhal", "Madhubanti", "Aastha Gill")
+    /** Channels are often written "ImagineDragons". */
+    private val spellings by lazy { (singers + ArtistGuide.groups.values.flatten().flatten()).associateBy(String::key) }
     private val artists by lazy { (singers + ArtistGuide.groups.values.flatten().flatten()).map(String::key).toSet() }
     private fun isArtist(name: String) = name.key() in artists
 }

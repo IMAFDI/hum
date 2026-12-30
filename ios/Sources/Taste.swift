@@ -152,7 +152,7 @@ struct TasteModel {
     }
 
     /// The best `count` candidates: `known` of every ten familiar, no artist more than twice in any ten, no song twice.
-    func pick(_ count: Int, from candidates: [Candidate], known: Int, avoiding: Set<String> = []) -> [Suggestion] {
+    func pick(_ count: Int, from candidates: [Candidate], known: Int, avoiding: Set<String> = [], salt: Int = 0) -> [Suggestion] {
         let day = Int(now.timeIntervalSinceReferenceDate / 86400)
         let recent = Set(plays.filter { $0.at > now.addingTimeInterval(-2 * 86400) }.map { Self.song($0.track) })
         let skipped = Set(skips.map { Self.song($0.track) }), owned = Set((liked + plays.map(\.track)).map(Self.song))
@@ -168,8 +168,9 @@ struct TasteModel {
             if recent.contains(song) { score -= 3 }
             if skipped.contains(song) { score -= 4 }
             // A little chance, the same all day, so that tomorrow's list differs.
-            let dice = (c.track.id + String(day)).utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
-            return score + Double(dice % 1000) / 1000
+            let dice = (c.track.id + String(day + salt)).utf8.reduce(UInt64(14_695_981_039_346_656_037)) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+            // Asked for another list: more chance, or the same favourites come out on top again.
+            return score + Double(dice % 1000) / 1000 * (salt == 0 ? 1 : 3)
         }
         var seen = avoiding
         let ranked = candidates.filter { !$0.track.needsMatch && 60...600 ~= $0.track.duration && !$0.track.isSpoken && !isHidden($0.track) }

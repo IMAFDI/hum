@@ -79,9 +79,9 @@ enum ArtistGuide {
         return Array(result.prefix(count))
     }
 
-    static func similar(to artist: String, excluding shown: [String]) -> [String] {
+    static func similar(to artist: String, excluding shown: [String], count: Int = 2) -> [String] {
         let key = Taste.key(artist), group = languages.lazy.compactMap { groups[$0.name]?.first { $0.contains { Taste.key($0) == key } } }.first ?? []
-        return Array(group.filter { name in Taste.key(name) != key && !shown.contains { Taste.key($0) == Taste.key(name) } }.prefix(2))
+        return Array(group.filter { name in Taste.key(name) != key && !shown.contains { Taste.key($0) == Taste.key(name) } }.prefix(count))
     }
 
     static func matching(_ text: String) -> [String] {

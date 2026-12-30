@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.imafdi.hum"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.1"
     }
     signingConfigs {
         if (!keys.isEmpty) create("release") {

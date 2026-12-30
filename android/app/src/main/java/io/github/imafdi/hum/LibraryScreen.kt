@@ -167,10 +167,12 @@ fun TracksScreen(source: TrackSource, padding: PaddingValues) {
     val suggestions = if (source.isSuggested) hum.recommender.ready(source) else emptyList()
     val tracks = when { source.isSuggested -> suggestions.map { it.track }; source.isRemote -> library.visible(loaded.value.orEmpty()); else -> library.tracks(source) }
     val title = library.title(source)
-    val tint = rememberTint((source as? TrackSource.Mix)?.seed ?: tracks.firstOrNull())
+    val online = (source as? TrackSource.Online)?.list
+    val tint = rememberTint((source as? TrackSource.Mix)?.seed ?: online?.cover ?: tracks.firstOrNull())
     var showsOptions by remember { mutableStateOf(false) }
     var isRenaming by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
+    var isRemixing by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(tracks.firstOrNull()?.id) { hum.player.prepare(tracks.take(2)) }
@@ -185,21 +187,32 @@ fun TracksScreen(source: TrackSource, padding: PaddingValues) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), Arrangement.SpaceBetween) {
                     IconAction(Icons.left, "Back") { screens.back() }
                     if (playlist != null) IconAction(Icons.more, "Playlist options") { showsOptions = true }
+                    if (source == TrackSource.Daily && tracks.isNotEmpty()) {
+                        if (isRemixing) Box(Modifier.size(44.dp), Alignment.Center) { Spinner(20.dp) }
+                        else IconAction(Icons.refresh, "New Daily Mix") { isRemixing = true; scope.launch { try { hum.recommender.refreshDaily() } catch (e: IOException) { problem = e.friendly() } finally { isRemixing = false } } }
+                    }
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val shape = Modifier.size(206.dp).shadow(24.dp, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp))
-                    if (source is TrackSource.Search && tracks.isNotEmpty()) Picture(tracks[0], shape, large = true) else Cover(source, shape)
+                    if (online != null) StackedCover(online.cover, 206.dp, 22.dp)
+                    else if ((source is TrackSource.Search || source is TrackSource.Top) && tracks.isNotEmpty()) Picture(tracks[0], shape, large = true) else Cover(source, shape)
                     Text2(title)
-                    if (tracks.isNotEmpty()) Label(summary(tracks), 14.sp, color = Color.White.copy(alpha = 0.75f))
+                    if (tracks.isNotEmpty()) Label(summary(tracks) + online?.by?.ifEmpty { null }?.let { ", by $it" }.orEmpty(), 14.sp, color = Color.White.copy(alpha = 0.75f))
                     val error = loaded.error ?: problem
                     if (error != null && tracks.isEmpty()) Message("Couldn't load", error, action = "Try again", onClick = loaded.retry)
                     else if (loaded.isLoading && tracks.isEmpty() || isRefreshing) Box(Modifier.padding(24.dp)) { Spinner() }
                     else if (tracks.isEmpty()) Label(if (source.isSuggested) "Nothing to suggest yet. Play or like a few songs first." else "Nothing here yet. Use ••• on any track to add it.", 15.sp, color = Soft, align = TextAlign.Center, modifier = Modifier.padding(16.dp))
-                    else Row(Modifier.widthIn(max = 460.dp).padding(vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
+                    else Row(Modifier.widthIn(max = 460.dp).padding(top = 14.dp, bottom = if (online == null) 14.dp else 10.dp), Arrangement.spacedBy(10.dp)) {
                         PlayPill("Play", Icons.play, true) { hum.player.play(tracks, source = title) }
                         PlayPill("Shuffle", Icons.shuffle, false) {
                             if (!hum.player.queue.isShuffled) hum.player.toggleShuffle()
                             hum.player.play(tracks, tracks.indices.random(), source = title)
+                        }
+                    }
+                    if (online != null && tracks.isNotEmpty()) {
+                        val isSaved = library.isSaved(online)
+                        Row(Modifier.widthIn(max = 460.dp).padding(bottom = 14.dp).fillMaxWidth().height(50.dp).clip(CircleShape).background(Accent.copy(alpha = 0.18f)).clickable(!isSaved, role = Role.Button) { library.save(online, loaded.value.orEmpty()) }, Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                            Icon(if (isSaved) Icons.check else Icons.plus, null, Modifier.size(19.dp), Accent); Label(if (isSaved) "In your library" else "Save to library", 17.sp, FontWeight.SemiBold, Accent)
                         }
                     }
                 }
@@ -216,6 +229,7 @@ fun TracksScreen(source: TrackSource, padding: PaddingValues) {
             }
         }
     }
+    problem?.let { if (tracks.isNotEmpty()) Alert("Couldn't refresh", it) { problem = null } }
     if (playlist == null) return
     if (showsOptions) Sheet({ showsOptions = false }) { close ->
         playlist.youtubeId?.let { id ->
@@ -229,7 +243,6 @@ fun TracksScreen(source: TrackSource, padding: PaddingValues) {
     }
     if (isRenaming) TextDialog("Rename Playlist", "Name", "Save", start = playlist.name, onClose = { isRenaming = false }) { name -> if (name.isNotBlank()) library.edit(playlist.id) { it.copy(name = name.trim()) } }
     if (isDeleting) Confirm("Delete “${playlist.name}”?", "The songs stay on YouTube.", "Delete", { isDeleting = false }) { screens.back(); library.delete(playlist.id) }
-    problem?.let { if (tracks.isNotEmpty()) Alert("Couldn't refresh", it) { problem = null } }
 }
 
 @Composable
@@ -237,7 +250,7 @@ private fun Text2(title: String) = androidx.compose.material3.Text(title, Modifi
     textAlign = TextAlign.Center, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 
 @Composable
-private fun RowScope.PlayPill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, isMain: Boolean, onClick: () -> Unit) = Row(
+fun RowScope.PlayPill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, isMain: Boolean, onClick: () -> Unit) = Row(
     Modifier.weight(1f).height(50.dp).clip(CircleShape).background(if (isMain) Color.White else Color.White.copy(alpha = 0.17f)).clickable(role = Role.Button, onClick = onClick),
     Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) { val ink = if (isMain) Color(0xFF17131C) else Color.White; Icon(icon, null, Modifier.size(18.dp), ink); Label(text, 17.sp, FontWeight.SemiBold, ink) }

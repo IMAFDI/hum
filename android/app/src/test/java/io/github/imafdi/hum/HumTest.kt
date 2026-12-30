@@ -114,6 +114,7 @@ class HumTest {
             check("Quran 13   Surah Ar Ra'd سورة الرعد   Sheikh Omar Al Harun - With English Translation", "Some Channel", "Quran 13 Surah Ar Ra'd", "Sheikh Omar Al Harun", length)
         check("Tafseer Surah An Naba | سورة النبأ | Dars-2 | Shaykh Omar Al Harun حفظه الله", "Some Channel", "Tafseer Surah An Naba, Dars-2", "Shaykh Omar Al Harun", 5700.0)
         check("Omar Al Harun - Surah Ar Rahman", "The Word", "Surah Ar Rahman", "Omar Al Harun")
+        check("Imagine Dragons - Birds (Animated Video)", "ImagineDragonsVEVO", "Birds", "Imagine Dragons")
         check("Surah 36 - Yasin", "The Word", "Surah 36 - Yasin", "The Word")
         check("What is patience? - Hafiz Omar Harun", "Some Channel", "What is patience?", "Hafiz Omar Harun")
         check("001 A Good Topic Shaikh Omar Al Harun Hafizahullah 03/05/2020", "Some Channel", "001 A Good Topic", "Shaikh Omar Al Harun")
@@ -163,6 +164,65 @@ class HumTest {
         assertFalse(Updates.isNewer("1.0.0", "1.1.0"))
         val release = json.decodeFromString<Updates.Release>("""{"tag_name":"v1.2.0","html_url":"https://x","body":"…","assets":[{"name":"Hum.ipa","browser_download_url":"https://x/i"},{"name":"Hum.apk","browser_download_url":"https://x/a","digest":"sha256:ab","size":3}]}""")
         assertEquals("1.2.0 https://x/a", "${release.version} ${release.apk?.url}")
+    }
+
+    @Test fun versionsOfASong() {
+        val groups = SongGroup.make(listOf(song("1", "Sahiba (Live)", "Meera Sol"), song("2", "Kites", "Anvi K"), song("3", "Meera Sol - Sahiba (Official Video)", "Meera Sol"),
+            song("4", "Sahiba (Slowed)", "Night Uploads"), song("5", "Sahiba", "Another Singer"), song("6", "Sahiba", "Some Records")))
+        // The plain version stands for the others. A second artist with a song of that name stays apart.
+        assertEquals(listOf(listOf("3", "1", "4", "6"), listOf("2"), listOf("5")), groups.map { g -> listOf(g.main.id) + g.others.map { it.id } })
+    }
+
+    @Test fun artistOfASearch() {
+        fun channel(name: String, isArtist: Boolean) = YouTubeApi.Channel(name, null, isArtist)
+        val channels = listOf(channel("Meera Sol Fans", false), channel("Meera Sol", true), channel("Meera", true))
+        assertEquals("Meera Sol", SearchSession.artistsOf("meera sol songs", channels).first)
+        assertEquals("Imagine Dragons", SearchSession.artistsOf("imagine dragons", listOf(channel("ImagineDragons", true))).first)
+        assertNull(SearchSession.artistsOf("rainy day playlist", channels).first)
+        assertEquals("Arijit Singh", SearchSession.artistsOf("arijit singh", emptyList()).first) // from the guide
+        assertEquals(listOf(21, 1, 730, 150), listOf("3 weeks ago", "1 day ago", "2 years ago", "Streamed 5 months ago").map(ArtistInfo::days))
+    }
+
+    @Test fun playlistsInASearch() {
+        val lists = YouTubeApi.playlists(json.parseToJsonElement("""{"a":[{"lockupViewModel":{"contentId":"PL123","contentImage":{"thumbnailViewModel":{"image":{"sources":[{"url":"https://i.ytimg.com/vi/qyzam8okDi8/hq720.jpg?x"}]}},"b":{"thumbnailBadgeViewModel":{"text":"1,203 videos"}}},"metadata":{"lockupMetadataViewModel":{"title":{"content":"Best of"},"metadata":{"contentMetadataViewModel":{"metadataRows":[{"metadataParts":[{"text":{"content":"Sol Fans"}}]}]}}}}}},{"lockupViewModel":{"contentId":"RDxyz","metadata":{"lockupMetadataViewModel":{"title":{"content":"Mix"}}}}}]}"""))
+        assertEquals(listOf("PL123"), lists.map { it.id })
+        assertEquals("1203 songs, Sol Fans", lists[0].note)
+        assertEquals("qyzam8okDi8", lists[0].cover?.id)
+    }
+
+    @Test fun moodMixesChangeDaily() {
+        val artists = listOf("A", "B", "C", "D", "E", "F")
+        val today = LocalDate.of(2027, 1, 15)
+        fun mix(name: String, on: LocalDate = today) = Recommender.mood(name, artists, "Hindi", on).parts
+        assertTrue(mix("Slow Morning") != mix("Slow Morning", today.plusDays(1)))
+        assertEquals(3, mix("Slow Morning").size)
+        assertTrue(mix("Slow Morning").take(2).map { it.first() }.intersect(mix("Fast Lane").take(2).map { it.first() }.toSet()).isEmpty())
+        assertEquals("Hindi high energy songs", Recommender.mood("Fast Lane", emptyList(), "Hindi", today).query)
+    }
+
+    @Test fun musicRows() {
+        val now = 1_800_000_000_000L
+        val rows = MusicRows.rows(listOf("Urdu", "Hindi"), now)
+        val later = MusicRows.rows(listOf("Urdu", "Hindi"), now + 6 * 3_600_000)
+        // The titles stay, the listener's languages come first, and every row searches for something else.
+        assertEquals(rows.map { it.name }, later.map { it.name })
+        assertEquals(listOf("Trending songs", "New this month", "Urdu", "Bollywood"), rows.take(4).map { it.name })
+        assertTrue(rows.size > 12)
+        rows.zip(later).forEach { (a, b) -> assertEquals(2, a.parts.toSet().size); assertTrue(a.parts != b.parts) }
+        assertFalse(YouTubeApi.isSingleSong(song("c", "Most Streamed Indian Songs 2026 | Top 50", "Music Styles", 300.0)))
+        assertTrue(YouTubeApi.isSingleSong(song("d", "Amber (Official Video) | Latest Punjabi Songs 2026", "Dreams")))
+        val songs = (0 until 20).map { song("$it", "S$it", "A") }
+        assertEquals(MusicRows.mixed(songs, now), MusicRows.mixed(songs, now + 60_000))
+        assertTrue(MusicRows.mixed(songs, now) != MusicRows.mixed(songs, now + 6 * 3_600_000))
+    }
+
+    @Test fun anotherDailyMix() {
+        val pool = (0 until 120).map { TasteModel.Candidate(song("$it", "Song $it x", "Artist ${it % 20}"), 1.0, "") }
+        val model = TasteModel(Taste(), emptyList(), emptyList(), emptyList())
+        val first = model.pick(30, pool, 7).map { it.track }
+        val again = model.pick(30, pool, 7, first.map(TasteModel::song).toSet(), 5).map { it.track }
+        assertEquals(30, again.size)
+        assertTrue(first.intersect(again.toSet()).isEmpty())
     }
 
     @Test fun links() {

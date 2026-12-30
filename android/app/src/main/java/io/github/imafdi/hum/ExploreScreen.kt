@@ -51,18 +51,18 @@ fun ExploreScreen(padding: PaddingValues) {
     var recents by remember { mutableStateOf(hum.store.getString("recentSearches")?.lines().orEmpty().filter { it.isNotEmpty() }) }
     val link = YouTubeLink.parse(query)
 
-    val results = load(submitted) {
-        val pasted = YouTubeLink.parse(submitted)
-        when {
-            submitted.isEmpty() -> emptyList()
-            pasted != null -> listOfNotNull(pasted.video?.let { hum.api.video(it) })
-            else -> {
-                recents = (listOf(submitted) + recents.filter { it != submitted }).take(10)
-                hum.store.putString("recentSearches", recents.joinToString("\n"))
-                hum.api.search(submitted)
-            }
-        }.also { hum.player.prepare(it.take(2)) }
+    val screens = LocalScreens.current
+    var filter by rememberSaveable { mutableStateOf(SearchFilter.ALL) }
+    var open by remember { mutableStateOf(emptySet<String>()) }
+    // The video of a pasted link.
+    val pasted = load(submitted) { listOfNotNull(YouTubeLink.parse(submitted)?.video?.let { hum.api.video(it) }).also { hum.player.prepare(it) } }
+    fun find() {
+        filter = SearchFilter.ALL; open = emptySet()
+        recents = (listOf(submitted) + recents.filter { it != submitted }).take(10)
+        hum.store.putString("recentSearches", recents.joinToString("\n"))
+        hum.search.start(submitted) { hum.player.prepare(it) }
     }
+    LaunchedEffect(submitted) { if (submitted.isNotEmpty() && YouTubeLink.parse(submitted) == null && (submitted != hum.search.term || hum.search.error != null)) find() }
     LaunchedEffect(query) {
         if (link != null) submitted = query
         if (query.isEmpty() || query == submitted || link != null) return@LaunchedEffect
@@ -100,11 +100,21 @@ fun ExploreScreen(padding: PaddingValues) {
             }
         }
         if (query != submitted) return@LazyColumn items(suggestions) { SearchLine(it, Icons.search) { search(it) } }
-        items(results.value.orEmpty(), key = { it.id }) { TrackRow(it) { hum.player.play(listOf(it), source = "Search") } }
-        item {
-            if (results.isLoading) Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { Spinner() }
-            else if (results.error != null) Message("Search failed", results.error, action = "Try again", onClick = results.retry)
-            else if (results.value.isNullOrEmpty() && link?.playlist == null) Message("No results for “$query”", "Check the spelling or try other words.", Icons.search)
+        if (link != null) {
+            items(pasted.value.orEmpty(), key = { it.id }) { TrackRow(it) { hum.player.play(listOf(it), source = "Search") } }
+            item {
+                if (pasted.isLoading) Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { Spinner() }
+                else if (pasted.error != null) Message("Search failed", pasted.error, action = "Try again", onClick = pasted.retry)
+                else if (pasted.value.isNullOrEmpty() && link.playlist == null) Message("No results for “$query”", "Check the spelling or try other words.", Icons.search)
+            }
+            return@LazyColumn
+        }
+        val session = hum.search
+        when {
+            session.isLoading || session.term != submitted -> item { Box(Modifier.fillMaxWidth().padding(40.dp), Alignment.Center) { Spinner() } }
+            session.error != null -> item { Message("Search failed", session.error.orEmpty(), action = "Try again", onClick = ::find) }
+            session.groups.isEmpty() -> item { Message("No results for “$query”", "Check the spelling or try other words.", Icons.search) }
+            else -> searchResults(hum, screens, filter, { filter = it }, open, { open = it })
         }
     }
 }

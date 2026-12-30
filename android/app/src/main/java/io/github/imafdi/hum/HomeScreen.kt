@@ -60,7 +60,7 @@ fun HomeScreen(padding: PaddingValues) {
         }
         when (filter) {
             Filter.FOR_YOU -> forYou(hum, screens, hour)
-            Filter.MUSIC -> shelves("Trending songs" to "trending songs official video", "Bollywood" to "bollywood hit songs", "Punjabi" to "punjabi hit songs", "English pop" to "english pop hit songs", "Indie" to "indian indie songs")
+            Filter.MUSIC -> items(MusicRows.rows(hum.library.taste.languages), key = { it.query }) { Shelf(it, isMixed = true) }
             Filter.PODCASTS -> shelves("Popular podcasts" to "podcast full episode", "Hindi podcasts" to "hindi podcast full episode", "Business" to "business podcast episode", "Stories" to "story podcast episode", songsOnly = false)
             Filter.FOCUS -> shelves("Lofi" to "lofi study mix", "Deep focus" to "deep focus music", "Rain and nature" to "rain sounds for work", "Piano" to "calm piano music for work", songsOnly = false)
         }
@@ -124,11 +124,10 @@ private fun LazyListScope.forYou(hum: Hum, screens: Screens, hour: Int) {
     if (onRepeat.isNotEmpty()) item { OnRepeat(onRepeat) }
     if (artists.size > 2) item { ArtistsRow(artists) }
     item {
-        val spoken = library.taste.languages.firstOrNull()?.let { "$it " }.orEmpty()
+        val favourites = library.model.artists.take(12).map { it.name }
         val seeds = library.history.filter { hasMix(it) }.distinctBy { it.by }.take(3)
         val mixes = listOf(TrackSource.Daily, TrackSource.Fresh) + seeds.map { TrackSource.Mix("${it.by} Mix", it) } +
-            // Not the language of the day: these two keep their picture for a week.
-            listOf(TrackSource.Search("Slow Morning", spoken + "soft acoustic songs"), TrackSource.Search("Fast Lane", spoken + "high energy workout songs"))
+            Recommender.moods.keys.map { Recommender.mood(it, favourites, library.taste.languages.firstOrNull()) }
         Title("Made for you", Modifier.padding(start = 20.dp, bottom = 12.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(mixes) { MixCard(it) } }
     }
@@ -293,7 +292,7 @@ private fun ArtistsRow(artists: List<Pair<String, Track>>) {
     Title("Your artists", Modifier.padding(start = 20.dp, bottom = 12.dp))
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(artists, key = { it.first }) { (name, track) ->
-            Column(Modifier.width(92.dp).clickable { screens.open(TrackSource.Search(name, "$name songs")) }, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+            Column(Modifier.width(92.dp).clickable { screens.open(Page.Artist(name)) }, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
                 ArtistPhoto(name, Modifier.size(92.dp), track)
                 Label(name, 13.sp, FontWeight.SemiBold, lines = 1)
             }
@@ -311,7 +310,7 @@ private fun MixCard(source: TrackSource) {
         Label(when (source) {
             TrackSource.Daily, TrackSource.Fresh -> hum.recommender.ready(source).map { it.track.leadArtist }.distinct().take(3).joinToString(", ").ifEmpty { "Being made for you" }
             is TrackSource.Mix -> "Based on ${source.seed.name}"
-            is TrackSource.Search -> if (source.name == "Slow Morning") "Soft and acoustic" else "High energy"
+            is TrackSource.Search -> if (source.parts.size > 1) source.parts.dropLast(1).joinToString(", ") { it.removeSuffix(" " + Recommender.moods[source.name]) } + " and more" else if (source.name == "Slow Morning") "Soft and acoustic" else "High energy"
             else -> ""
         }, 13.sp, color = Soft, lines = 1)
     }
@@ -336,6 +335,7 @@ fun Cover(source: TrackSource, modifier: Modifier = Modifier) {
             "Fast Lane" -> tile(Icons.bolt, Color(0xFFE08A1E)); "Slow Morning" -> tile(Icons.sun, Color(0xFF2B8C8C)); else -> tile(Icons.list, Color(0xFF7A3FA0))
         }
         source is TrackSource.Mix -> Picture(source.seed, modifier, large = true)
+        source is TrackSource.Online -> Picture(source.list.cover, modifier, large = true)
         else -> Picture(hum.library.tracks(source).firstOrNull(), modifier, large = true)
     }
 }
@@ -355,11 +355,12 @@ private fun Because(track: Track) {
 }
 
 @Composable
-private fun Shelf(source: TrackSource.Search) {
+private fun Shelf(source: TrackSource.Search, isMixed: Boolean = false) {
     val hum = LocalHum.current
     val screens = LocalScreens.current
     val shelf = load(source) { hum.catalog.tracks(source) }
-    val tracks = shelf.value?.let(hum.library::visible).orEmpty()
+    // Mixed rows come in another order a few times a day.
+    val tracks = remember(shelf.value, hum.library.taste) { shelf.value?.let(hum.library::visible).orEmpty().let { if (isMixed) MusicRows.mixed(it) else it } }
     Row(Modifier.padding(start = 16.dp).clip(RoundedCornerShape(12.dp)).clickable { screens.open(source) }.padding(4.dp).heightIn(min = 40.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
         Title(source.name)
         Icon(Icons.right, null, Modifier.size(18.dp), Soft)

@@ -56,6 +56,29 @@ final class Recommender {
         }
     }
 
+    /// Another Daily Mix for today, with other songs than the one before. It uses what was already found, so it's quick.
+    func refreshDaily() async throws {
+        if let task = running["daily"] { _ = try await task.value }
+        let model = library.model, old = Set((saved.daily?.items ?? []).map { TasteModel.song($0.track) }), salt = Int.random(in: 1...1_000_000)
+        let pool = try await candidates(model) + model.seeds(30).map { .init(track: $0, hits: 1, reason: "One of your favourites") }
+        var items = model.pick(30, from: pool, known: library.taste.balance.known, avoiding: old, salt: salt)
+        // Too little left: some of the old songs in another order are better than a short list.
+        if items.count < 20 { items += model.pick(30 - items.count, from: pool, known: library.taste.balance.known, avoiding: Set(items.map { TasteModel.song($0.track) }), salt: salt) }
+        guard !items.isEmpty else { return }
+        saved.daily = .init(made: .now, taste: library.taste, items: items)
+        save()
+    }
+
+    /// Two favourite artists, others every day, and the language: "Anuv Jain soft acoustic songs|KK soft acoustic songs|Hindi soft acoustic songs"
+    nonisolated static func mood(_ name: String, artists: [String], language: String?, on date: Date = .now) -> TrackSource {
+        let words = moods[name] ?? "songs", day = Calendar.current.ordinality(of: .day, in: .era, for: date) ?? 0
+        // The two mixes start at different places, so they don't share their artists.
+        let start = day * 2 + (name == "Fast Lane" ? artists.count / 2 : 0)
+        let two = artists.count < 2 ? artists : (0..<2).map { artists[(start + $0) % artists.count] }
+        return .search(name: name, query: (two + [language ?? ""]).map { ($0 + " " + words).trimmingCharacters(in: .whitespaces) }.joined(separator: "|"), songsOnly: true)
+    }
+    nonisolated static let moods = ["Slow Morning": "soft acoustic songs", "Fast Lane": "high energy songs"]
+
     private static func sameChoices(_ a: Taste, _ b: Taste) -> Bool {
         (a.languages, a.artists, a.themes, a.balance.rawValue) == (b.languages, b.artists, b.themes, b.balance.rawValue) && a.forgotten == b.forgotten
     }

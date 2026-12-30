@@ -6,6 +6,8 @@ struct ExploreView: View {
     @State private var query = ""
     @State private var submitted = ""
     @State private var suggestions: [String] = []
+    @State private var session = SearchSession()
+    /// The video of a pasted link.
     @State private var results: [Track] = []
     @State private var isSearching = false
     @State private var error: String?
@@ -34,33 +36,37 @@ struct ExploreView: View {
         .task(id: submitted) { await load() }
     }
 
-    private var found: some View {
-        List {
-            if let playlist = link?.playlist {
-                Button { addPlaylist(playlist) } label: {
-                    Label(importStatus ?? "Add this playlist to your library", systemImage: "plus.square.on.square")
+    @ViewBuilder private var found: some View {
+        if query == submitted, link == nil, !session.groups.isEmpty {
+            SearchResults(session: session)
+        } else {
+            List {
+                if let playlist = link?.playlist {
+                    Button { addPlaylist(playlist) } label: {
+                        Label(importStatus ?? "Add this playlist to your library", systemImage: "plus.square.on.square")
+                    }
+                    .listRowBackground(Color.clear)
                 }
-                .listRowBackground(Color.clear)
-            }
-            if query != submitted {
-                ForEach(suggestions, id: \.self) { term in
-                    Button { search(term) } label: { Label(term, systemImage: "magnifyingglass").foregroundStyle(.primary) }.listRowBackground(Color.clear)
-                }
-            } else {
-                ForEach(results) { track in TrackRow(track: track) { player.play([track], source: "Search") } }
-            }
-        }
-        .listStyle(.plain)
-        .overlay {
-            if isSearching {
-                ProgressView()
-            } else if query == submitted, results.isEmpty, link?.playlist == nil {
-                if let error {
-                    ContentUnavailableView {
-                        Label("Search failed", systemImage: "wifi.exclamationmark")
-                    } description: { Text(error) } actions: { Button("Try Again") { Task { await load() } } }
+                if query != submitted {
+                    ForEach(suggestions, id: \.self) { term in
+                        Button { search(term) } label: { Label(term, systemImage: "magnifyingglass").foregroundStyle(.primary) }.listRowBackground(Color.clear)
+                    }
                 } else {
-                    ContentUnavailableView.search(text: query)
+                    ForEach(results) { track in TrackRow(track: track) { player.play([track], source: "Search") } }
+                }
+            }
+            .listStyle(.plain)
+            .overlay {
+                if isSearching || session.isLoading {
+                    ProgressView()
+                } else if query == submitted, results.isEmpty, link?.playlist == nil {
+                    if let error = error ?? session.error {
+                        ContentUnavailableView {
+                            Label("Search failed", systemImage: "wifi.exclamationmark")
+                        } description: { Text(error) } actions: { Button("Try Again") { Task { await load() } } }
+                    } else {
+                        ContentUnavailableView.search(text: query)
+                    }
                 }
             }
         }
@@ -69,19 +75,22 @@ struct ExploreView: View {
     private func search(_ term: String) { query = term; submitted = term }
 
     private func load() async {
-        let term = submitted, link = YouTubeLink(submitted)
-        guard !term.isEmpty else { return }
-        (results, error, isSearching) = ([], nil, true)
+        let term = submitted
+        guard !term.isEmpty, term != session.term || session.error != nil else { return }
+        (results, error) = ([], nil)
+        guard let link = YouTubeLink(term) else {
+            recentStorage = ([term] + recents.filter { $0 != term }).prefix(10).joined(separator: "\n")
+            await Task { await session.start(term) }.value // goes on when another page opens
+            player.prepare(session.groups.prefix(2).map(\.main))
+            return
+        }
+        await session.start("")
+        guard let id = link.video else { return }
+        isSearching = true
         defer { if term == submitted { isSearching = false } }
         do {
-            if let link {
-                let track = if let id = link.video { try await YouTubeAPI.video(id) } else { Track?.none }
-                if term == submitted { results = track.map { [$0] } ?? [] }
-            } else {
-                recentStorage = ([term] + recents.filter { $0 != term }).prefix(10).joined(separator: "\n")
-                let tracks = try await YouTubeAPI.search(term)
-                if term == submitted { results = tracks; player.prepare(tracks.prefix(2)) }
-            }
+            let track = try await YouTubeAPI.video(id)
+            if term == submitted { results = track.map { [$0] } ?? [] }
         } catch { if term == submitted, !Task.isCancelled { self.error = error.localizedDescription } }
     }
 

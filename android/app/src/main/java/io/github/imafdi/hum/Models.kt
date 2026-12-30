@@ -62,10 +62,17 @@ sealed interface TrackSource {
     data class List(val id: String) : TrackSource
     data class Artist(val name: String) : TrackSource
     data class Mix(val name: String, val seed: Track) : TrackSource
-    data class Search(val name: String, val query: String, val songsOnly: Boolean = true) : TrackSource
+    data class Search(val name: String, val query: String, val songsOnly: Boolean = true) : TrackSource {
+        /** Several searches in one, for a blend. */
+        val parts get() = query.split('|')
+    }
+    /** An artist's most played songs. */
+    data class Top(val name: String) : TrackSource
+    /** A playlist on YouTube that isn't in the library. */
+    data class Online(val list: OnlinePlaylist) : TrackSource
 
     val isSuggested get() = this == Daily || this == Fresh
-    val isRemote get() = isSuggested || this is Mix || this is Search
+    val isRemote get() = isSuggested || this is Mix || this is Search || this is Top || this is Online
 }
 
 /** For comparing names: only letters and digits, lowercase. */

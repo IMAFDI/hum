@@ -118,6 +118,7 @@ final class HumTests: XCTestCase {
         }
         check("Tafseer Surah An Naba | سورة النبأ | Dars-2 | Shaykh Omar Al Harun حفظه الله", "Some Channel", "Tafseer Surah An Naba, Dars-2", "Shaykh Omar Al Harun", duration: 5700)
         check("Omar Al Harun - Surah Ar Rahman", "The Word", "Surah Ar Rahman", "Omar Al Harun")
+        check("Imagine Dragons - Birds (Animated Video)", "ImagineDragonsVEVO", "Birds", "Imagine Dragons")
         check("Surah 36 - Yasin", "The Word", "Surah 36 - Yasin", "The Word")
         check("What is patience? - Hafiz Omar Harun", "Some Channel", "What is patience?", "Hafiz Omar Harun")
         check("001 A Good Topic Shaikh Omar Al Harun Hafizahullah 03/05/2020", "Some Channel", "001 A Good Topic", "Shaikh Omar Al Harun")
@@ -172,6 +173,64 @@ final class HumTests: XCTestCase {
         XCTAssertEqual(updates.available?.version, "99.0.0")
         updates.dismiss()
         XCTAssertNil(Updates(store: store).available)
+    }
+
+    func testVersionsOfASong() {
+        func song(_ id: String, _ title: String, _ artist: String) -> Track { Track(id: id, title: title, artist: artist, duration: 200) }
+        let groups = SongGroup.make(from: [song("1", "Sahiba (Live)", "Meera Sol"), song("2", "Kites", "Anvi K"), song("3", "Meera Sol - Sahiba (Official Video)", "Meera Sol"),
+                                           song("4", "Sahiba (Slowed)", "Night Uploads"), song("5", "Sahiba", "Another Singer"), song("6", "Sahiba", "Some Records")])
+        // The plain version stands for the others. A second artist with a song of that name stays apart.
+        XCTAssertEqual(groups.map { [$0.main.id] + $0.others.map(\.id) }, [["3", "1", "4", "6"], ["2"], ["5"]])
+    }
+
+    func testArtistOfASearch() {
+        func channel(_ name: String, _ isArtist: Bool) -> YouTubeAPI.Channel { .init(name: name, photo: nil, isArtist: isArtist) }
+        let channels = [channel("Meera Sol Fans", false), channel("Meera Sol", true), channel("Meera", true)]
+        XCTAssertEqual(SearchSession.artists(for: "meera sol songs", in: channels).0, "Meera Sol")
+        XCTAssertEqual(SearchSession.artists(for: "imagine dragons", in: [channel("ImagineDragons", true)]).0, "Imagine Dragons")
+        XCTAssertNil(SearchSession.artists(for: "rainy day playlist", in: channels).0)
+        XCTAssertEqual(SearchSession.artists(for: "arijit singh", in: []).0, "Arijit Singh") // from the guide
+        XCTAssertEqual(["3 weeks ago", "1 day ago", "2 years ago", "Streamed 5 months ago"].map(ArtistInfo.days), [21, 1, 730, 150])
+    }
+
+    func testPlaylistsInASearch() throws {
+        let json = #"{"a":[{"lockupViewModel":{"contentId":"PL123","contentImage":{"thumbnailViewModel":{"image":{"sources":[{"url":"https://i.ytimg.com/vi/qyzam8okDi8/hq720.jpg?x"}]}},"b":{"thumbnailBadgeViewModel":{"text":"1,203 videos"}}},"metadata":{"lockupMetadataViewModel":{"title":{"content":"Best of"},"metadata":{"contentMetadataViewModel":{"metadataRows":[{"metadataParts":[{"text":{"content":"Sol Fans"}}]}]}}}}}},{"lockupViewModel":{"contentId":"RDxyz","metadata":{"lockupMetadataViewModel":{"title":{"content":"Mix"}}}}}]}"#
+        let lists = YouTubeAPI.playlists(in: try JSONSerialization.jsonObject(with: Data(json.utf8)))
+        XCTAssertEqual(lists.map(\.id), ["PL123"])
+        XCTAssertEqual(lists.first?.note, "1203 songs, Sol Fans")
+        XCTAssertEqual(lists.first?.cover?.id, "qyzam8okDi8")
+    }
+
+    func testMoodMixesChangeDaily() {
+        let artists = ["A", "B", "C", "D", "E", "F"], today = Date(timeIntervalSince1970: 1_800_000_000)
+        func query(_ name: String, _ date: Date, _ from: [String]) -> String { if case .search(_, let q, _) = Recommender.mood(name, artists: from, language: "Hindi", on: date) { q } else { "" } }
+        XCTAssertNotEqual(query("Slow Morning", today, artists), query("Slow Morning", today + 86400, artists))
+        XCTAssertEqual(Catalog.parts(query("Slow Morning", today, artists)).count, 3)
+        XCTAssertTrue(Set(Catalog.parts(query("Slow Morning", today, artists)).prefix(2).map { $0.prefix(1) }).isDisjoint(with: Catalog.parts(query("Fast Lane", today, artists)).prefix(2).map { $0.prefix(1) }))
+        XCTAssertEqual(query("Fast Lane", today, []), "Hindi high energy songs")
+    }
+
+    func testMusicRows() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000), rows = MusicRows.rows(languages: ["Urdu", "Hindi"], on: now), later = MusicRows.rows(languages: ["Urdu", "Hindi"], on: now + 6 * 3600)
+        func parts(_ s: TrackSource) -> (String, [String]) { if case .search(let name, let query, _) = s { (name, Catalog.parts(query)) } else { ("", []) } }
+        // The titles stay, the listener's languages come first, and every row searches for something else.
+        XCTAssertEqual(rows.map { parts($0).0 }, later.map { parts($0).0 })
+        XCTAssertEqual(rows.prefix(4).map { parts($0).0 }, ["Trending songs", "New this month", "Urdu", "Bollywood"])
+        XCTAssertGreaterThan(rows.count, 12)
+        for (a, b) in zip(rows, later) { XCTAssertEqual(Set(parts(a).1).count, 2); XCTAssertNotEqual(parts(a).1, parts(b).1) }
+        XCTAssertFalse(YouTubeAPI.isSingleSong(Track(id: "c", title: "Most Streamed Indian Songs 2026 | Top 50", artist: "Music Styles", duration: 300)))
+        XCTAssertTrue(YouTubeAPI.isSingleSong(Track(id: "d", title: "Amber (Official Video) | Latest Punjabi Songs 2026", artist: "Dreams", duration: 200)))
+        let songs = (0..<20).map { Track(id: "\($0)", title: "S\($0)", artist: "A", duration: 200) }
+        XCTAssertEqual(MusicRows.mixed(songs, on: now), MusicRows.mixed(songs, on: now + 60))
+        XCTAssertNotEqual(MusicRows.mixed(songs, on: now), MusicRows.mixed(songs, on: now + 6 * 3600))
+    }
+
+    func testAnotherDailyMix() {
+        let pool = (0..<120).map { TasteModel.Candidate(track: Track(id: "\($0)", title: "Song \($0) x", artist: "Artist \($0 % 20)", duration: 200), hits: 1, reason: "") }
+        let model = TasteModel(taste: Taste(), plays: [], skips: [], liked: [])
+        let first = Set(model.pick(30, from: pool, known: 7).map(\.id)), again = model.pick(30, from: pool, known: 7, avoiding: Set(pool.filter { first.contains($0.track.id) }.map { TasteModel.song($0.track) }), salt: 5)
+        XCTAssertEqual(again.count, 30)
+        XCTAssertTrue(first.isDisjoint(with: again.map(\.id)))
     }
 
     func testLinks() {

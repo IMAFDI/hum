@@ -156,7 +156,7 @@ class TasteModel(val taste: Taste, plays: List<Event>, skips: List<Event>, priva
     }
 
     /** The best `count` candidates: `known` of every ten familiar, no artist more than twice in any ten, no song twice. */
-    fun pick(count: Int, candidates: List<Candidate>, known: Int, avoiding: Set<String> = emptySet()): List<Suggestion> {
+    fun pick(count: Int, candidates: List<Candidate>, known: Int, avoiding: Set<String> = emptySet(), salt: Int = 0): List<Suggestion> {
         val day = Math.floorDiv(now, DAY)
         val recent = plays.filter { it.at > now - 2 * DAY }.map { song(it.track) }.toSet()
         val skipped = skips.map { song(it.track) }.toSet()
@@ -173,8 +173,9 @@ class TasteModel(val taste: Taste, plays: List<Event>, skips: List<Event>, priva
             if (song(c.track) in recent) score -= 3
             if (song(c.track) in skipped) score -= 4
             // A little chance, the same all day, so that tomorrow's list differs.
-            val dice = (c.track.id + day).encodeToByteArray().fold(-3750763034362895579L) { hash, byte -> (hash xor byte.toLong()) * 1_099_511_628_211L }
-            return score + (dice ushr 1) % 1000 / 1000.0
+            val dice = (c.track.id + (day + salt)).encodeToByteArray().fold(-3750763034362895579L) { hash, byte -> (hash xor byte.toLong()) * 1_099_511_628_211L }
+            // Asked for another list: more chance, or the same favourites come out on top again.
+            return score + (dice ushr 1) % 1000 / 1000.0 * if (salt == 0) 1 else 3
         }
         val seen = avoiding.toHashSet()
         val ranked = candidates.filter { !it.track.needsMatch && it.track.duration in 60.0..600.0 && !it.track.isSpoken && !isHidden(it.track) }

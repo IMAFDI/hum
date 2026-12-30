@@ -92,6 +92,7 @@ fun Root(screens: Screens = remember { Screens() }, animates: Boolean = false) {
                     is Page.Tracks -> TracksScreen(page.source, padding)
                     Page.Taste -> TasteScreen(padding)
                     Page.Hidden -> HiddenScreen(padding)
+                    is Page.Artist -> ArtistScreen(page.name, padding)
                     else -> ListingScreen(page, padding)
                 }
             }

@@ -53,6 +53,22 @@ class Recommender(private val library: Library, private val api: YouTubeApi, pri
         return try { work.await() } catch (e: IOException) { ready(source).ifEmpty { throw e } }
     }
 
+    /** Another Daily Mix for today, with other songs than the one before. It uses what was already found, so it's quick. */
+    suspend fun refreshDaily() {
+        running[TrackSource.Daily]?.await()
+        val model = library.model
+        val old = saved.daily?.items.orEmpty().map { TasteModel.song(it.track) }.toSet()
+        val salt = (1..1_000_000).random()
+        val known = library.taste.balance.known
+        val pool = candidates(model) + model.seeds(30).map { TasteModel.Candidate(it, 1.0, "One of your favourites") }
+        var items = model.pick(30, pool, known, old, salt)
+        // Too little left: some of the old songs in another order are better than a short list.
+        if (items.size < 20) items = items + model.pick(30 - items.size, pool, known, items.map { TasteModel.song(it.track) }.toSet(), salt)
+        if (items.isEmpty()) return
+        saved = saved.copy(daily = Made(System.currentTimeMillis(), library.taste, items))
+        runCatching { file.parentFile?.mkdirs(); file.writeText(json.encodeToString(saved)) }
+    }
+
     private fun isCurrent(source: TrackSource, at: Long): Boolean {
         val made = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
         val today = LocalDate.now()
@@ -128,5 +144,17 @@ class Recommender(private val library: Library, private val api: YouTubeApi, pri
     private suspend fun <T> each(items: List<T>, load: suspend (T) -> List<Track>, use: (T, Result<List<Track>>) -> Unit) = coroutineScope {
         val results = items.map { item -> async { try { Result.success(load(item)) } catch (e: IOException) { Result.failure(e) } } }.awaitAll()
         items.zip(results).forEach { (item, result) -> use(item, result) }
+    }
+
+    companion object {
+        val moods = mapOf("Slow Morning" to "soft acoustic songs", "Fast Lane" to "high energy songs")
+
+        /** Two favourite artists, others every day, and the language: "Anuv Jain soft acoustic songs|KK soft acoustic songs|Hindi soft acoustic songs" */
+        fun mood(name: String, artists: List<String>, language: String?, on: LocalDate = LocalDate.now()): TrackSource.Search {
+            // The two mixes start at different places, so they don't share their artists.
+            val start = on.toEpochDay().toInt() * 2 + if (name == "Fast Lane") artists.size / 2 else 0
+            val two = if (artists.size < 2) artists else (0..1).map { artists[(start + it) % artists.size] }
+            return TrackSource.Search(name, (two + language.orEmpty()).joinToString("|") { "$it ${moods[name]}".trim() })
+        }
     }
 }

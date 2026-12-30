@@ -32,8 +32,7 @@ struct HomeView: View {
                 .padding(.bottom, -8)
                 switch filter {
                 case .forYou: forYou
-                case .music: shelves([("Trending songs", "trending songs official video", true), ("Bollywood", "bollywood hit songs", true),
-                                      ("Punjabi", "punjabi hit songs", true), ("English pop", "english pop hit songs", true), ("Indie", "indian indie songs", true)])
+                case .music: ForEach(MusicRows.rows(languages: library.taste.languages), id: \.self) { Shelf(source: $0, isMixed: true) }
                 case .podcasts: shelves([("Popular podcasts", "podcast full episode", false), ("Hindi podcasts", "hindi podcast full episode", false),
                                          ("Business", "business podcast episode", false), ("Stories", "story podcast episode", false)])
                 case .focus: shelves([("Lofi", "lofi study mix", false), ("Deep focus", "deep focus music", false),
@@ -100,13 +99,11 @@ struct HomeView: View {
 
     private var mixes: [TrackSource] {
         var artists: Set<String> = []
-        // Not the language of the day: these two keep their picture for a week.
-        let spoken = library.taste.languages.first.map { $0 + " " } ?? ""
+        let favourites = Array(library.model.artists.prefix(12).map(\.name)), language = library.taste.languages.first
         let seeds = library.history.filter { hasMix($0) && artists.insert($0.by).inserted }
         return [.daily, .fresh]
             + seeds.prefix(3).map { .mix(name: "\($0.by) Mix", seed: $0) }
-            + [.search(name: "Slow Morning", query: spoken + "soft acoustic songs", songsOnly: true),
-               .search(name: "Fast Lane", query: spoken + "high energy workout songs", songsOnly: true)]
+            + ["Slow Morning", "Fast Lane"].map { Recommender.mood($0, artists: favourites, language: language) }
     }
 
     private func playlistTile(_ source: TrackSource, count: Int, cover: Track?) -> some View {
@@ -246,7 +243,7 @@ private struct ArtistsRow: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(artists, id: \.name) { artist in
-                        NavigationLink(value: TrackSource.search(name: artist.name, query: artist.name + " songs", songsOnly: true)) {
+                        NavigationLink(value: Page.artist(artist.name)) {
                             VStack(spacing: 8) {
                                 ArtistPhoto(name: artist.name, fallback: artist.track).frame(width: 92, height: 92)
                                 Text(artist.name).font(.footnote.weight(.semibold)).lineLimit(1)
@@ -285,6 +282,8 @@ private struct MixCard: View {
         case .daily, .fresh:
             recommender.ready(source).isEmpty ? "Being made for you" : ListFormatter.localizedString(byJoining: recommender.ready(source).map(\.track.leadArtist).reduce(into: []) { if !$0.contains($1), $0.count < 3 { $0.append($1) } })
         case .mix(_, let seed): "Based on \(seed.name)"
+        case .search(let name, let query, _) where Catalog.parts(query).count > 1:
+            Catalog.parts(query).dropLast().map { $0.replacing(" " + (Recommender.moods[name] ?? ""), with: "") }.joined(separator: ", ") + " and more"
         case .search("Slow Morning", _, _): "Soft and acoustic"
         default: "High energy"
         }
@@ -310,6 +309,7 @@ struct SourceCover: View {
             case .daily, .fresh:
                 if let first = recommender.ready(source).first?.track { ArtworkFill(track: first, large: true) } else { tile("sparkles", source == .daily ? .accent : .indigo) }
             case .mix(_, let seed): ArtworkFill(track: seed, large: true)
+            case .online(let list): StackedCover(track: list.cover, radius: radius)
             default: ArtworkFill(track: library.tracks(in: source).first, large: true)
             }
         }
@@ -365,6 +365,8 @@ struct Shelf: View {
     @Environment(Player.self) private var player
     @Environment(Library.self) private var library
     let source: TrackSource
+    /// In another order a few times a day.
+    var isMixed = false
     @State private var tracks: [Track] = []
     @State private var failed = false
     @State private var attempt = 0
@@ -408,7 +410,10 @@ struct Shelf: View {
         }
         .task(id: attempt) {
             guard tracks.isEmpty else { return }
-            do { tracks = library.visible(try await Catalog.shared.tracks(for: source)); failed = false } catch { failed = !Task.isCancelled }
+            do {
+                let found = library.visible(try await Catalog.shared.tracks(for: source))
+                (tracks, failed) = (isMixed ? MusicRows.mixed(found) : found, false)
+            } catch { failed = !Task.isCancelled }
         }
     }
 }

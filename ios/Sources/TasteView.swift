@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Page: Hashable { case taste, hidden }
+enum Page: Hashable { case taste, hidden, artist(String) }
 
 /// What Hum knows about the listener, and how to correct it.
 struct TasteView: View {

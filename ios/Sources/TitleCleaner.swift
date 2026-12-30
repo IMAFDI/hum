@@ -182,6 +182,8 @@ enum TitleCleaner {
         return hasSegments ? song : swapped
     }
 
+    /// Channels are often written "ImagineDragons".
+    private static let spellings = Dictionary((ArtistGuide.groups.values.joined().joined() + singers).map { (Taste.key($0), $0) }) { a, _ in a }
     private static let artists = Set((singers + ArtistGuide.groups.values.joined().joined()).map(Taste.key))
     private static func isArtist(_ name: String) -> Bool { artists.contains(Taste.key(name)) }
 
@@ -231,7 +233,7 @@ enum TitleCleaner {
                                            "4k", "8k", "hd", "hq", "eclipsa", "mv", "remaster", "remastered"]
     private static let weakNoise: Set = ["music", "full", "song", "songs", "version", "new", "latest", "original", "with", "and", "dolby", "atmos",
                                          "slowed", "reverb", "live", "remix", "lofi", "lo", "fi", "acoustic", "cover", "karaoke", "unplugged",
-                                         "high", "quality", "exclusive", "out", "now", "jukebox", "mashup", "track", "film", "movie", "3d", "8d"]
+                                         "high", "quality", "exclusive", "out", "now", "jukebox", "mashup", "track", "film", "movie", "3d", "8d", "animated"]
 
     private static func tag(for title: String, duration: Double) -> String? {
         func has(_ pattern: String) -> Bool { title.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
@@ -249,7 +251,7 @@ enum TitleCleaner {
         let name = trim(s.replacing(try! Regex("(?i)\\s+and \\d+ more$|\\s+-\\s+topic$|\\s*vevo$"), with: ""))
         // "Anuv Jain and Sony Music India"
         if let and = name.range(of: " and ", options: .backwards), isLabel(String(name[and.upperBound...])) { return String(name[..<and.lowerBound]) }
-        return name.isEmpty ? s : name
+        return name.isEmpty ? s : spellings[Taste.key(name)] ?? name
     }
 
     static func isLabel(_ channel: String) -> Bool {

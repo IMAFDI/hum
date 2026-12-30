@@ -52,11 +52,55 @@ enum YouTubeAPI {
         tracks(in: try await post("search", ["query": query, "params": length.rawValue]), renderer: "videoRenderer")
     }
 
+    struct SearchPage { let tracks: [Track], next: String? }
+
+    static func searchPage(_ query: String) async throws -> SearchPage { page(try await post("search", ["query": query, "params": Length.any.rawValue])) }
+    static func more(_ token: String) async throws -> SearchPage { page(try await post("search", ["continuation": token])) }
+    private static func page(_ json: Any) -> SearchPage {
+        // Menus and filters carry tokens too. The one that continues the list stands in an entry of its own.
+        let next = all("continuationItemRenderer", in: json).lazy.flatMap { all("continuationCommand", in: $0) }.compactMap { $0["token"] as? String }.first
+        return SearchPage(tracks: tracks(in: json, renderer: "videoRenderer"), next: next)
+    }
+
+    enum Order: String { case views = "CAMSAhAB", thisYear = "EgQIBRAB" }
+
+    /// Videos with the age YouTube gives them, such as "3 weeks ago".
+    static func dated(_ query: String, order: Order) async throws -> [(track: Track, age: String)] {
+        all("videoRenderer", in: try await post("search", ["query": query, "params": order.rawValue])).compactMap { video in track(from: video).map { ($0, text(video["publishedTimeText"]) ?? "") } }
+    }
+
+    static func playlists(_ query: String) async throws -> [OnlinePlaylist] { playlists(in: try await post("search", ["query": query, "params": "EgIQAw=="])) }
+    static func playlists(in json: Any) -> [OnlinePlaylist] {
+        all("lockupViewModel", in: json).compactMap { item in
+            // "RD…" are endless mixes, which can't be saved.
+            guard let id = item["contentId"] as? String, id.hasPrefix("PL") || id.hasPrefix("OLAK"), let details = all("lockupMetadataViewModel", in: item).first,
+                  let name = (details["title"] as? [String: Any])?["content"] as? String else { return nil }
+            let badge = all("thumbnailBadgeViewModel", in: item).compactMap { $0["text"] as? String }.first ?? ""
+            let picture = all("thumbnailViewModel", in: item).lazy.compactMap { (($0["image"] as? [String: Any])?["sources"] as? [[String: Any]])?.first?["url"] as? String }.first
+            let video = picture?.firstMatch(of: #/\/vi\/([\w-]{11})\//#).map { String($0.output.1) }
+            return OnlinePlaylist(id: id, name: name, by: byline(details), count: Int(badge.filter(\.isNumber)) ?? 0, cover: video.map { Track(id: $0, title: name, artist: "", duration: 0) })
+        }
+    }
+
     /// Single songs, without Shorts and hour-long compilations.
     static func songs(_ query: String) async throws -> [Track] {
         async let short = search(query, length: .under4Minutes), long = search(query, length: .from4To20Minutes)
         let (a, b) = try await (short.filter { $0.duration >= 90 }, long.filter { $0.duration <= 480 })
         return (0..<max(a.count, b.count)).flatMap { i in [a, b].compactMap { i < $0.count ? $0[i] : nil } }
+    }
+
+    /// A few songs from each search in turn, such as two favourite artists and a language.
+    static func blend(_ queries: [String]) async throws -> [Track] {
+        // By turns short and longer ones. Without a length, YouTube answers with hour-long mixes.
+        let found = await Recommender.fetch(queries.enumerated().map { i, query in { try await search(query, length: i % 2 == 0 ? .under4Minutes : .from4To20Minutes).filter(isSingleSong) } })
+        let lists = found.compactMap { try? $0.get() }
+        if lists.isEmpty { _ = try found.first?.get() }
+        var seen: Set<String> = []
+        return (0..<20).flatMap { i in lists.compactMap { i < $0.count ? $0[i] : nil } }.filter { seen.insert(TasteModel.song($0)).inserted }
+    }
+    /// Not "Most Streamed Indian Songs 2026" and the like, which are charts and medleys.
+    static func isSingleSong(_ track: Track) -> Bool {
+        90...480 ~= track.duration && !track.isSpoken && track.tag != "Mix" && track.name.range(of: "\\b(songs|hits|playlist|jukebox|mash-?up|non-?stop|top \\d+)\\b", options: [.regularExpression, .caseInsensitive]) == nil
     }
 
     /// YouTube's endless mix for a video, used for autoplay. Starts with the video itself.
@@ -186,9 +230,14 @@ enum YouTubeAPI {
               let title = (details["title"] as? [String: Any])?["content"] as? String,
               let length = all("thumbnailBadgeViewModel", in: item).compactMap({ $0["text"] as? String }).first(where: { $0.contains(":") })
         else { return nil }
+        return Track(id: id, title: title, artist: byline(details), duration: seconds(length))
+    }
+
+    /// The channel below the title.
+    private static func byline(_ details: [String: Any]) -> String {
         let rows = all("contentMetadataViewModel", in: details).first?["metadataRows"] as? [[String: Any]]
         let part = (rows?.first?["metadataParts"] as? [[String: Any]])?.first?["text"] as? [String: Any]
-        return Track(id: id, title: title, artist: part?["content"] as? String ?? "", duration: seconds(length))
+        return part?["content"] as? String ?? ""
     }
 
     private static func seconds(_ clock: String) -> Double { clock.split(separator: ":").reduce(0.0) { $0 * 60 + (Double($1) ?? 0) } }
@@ -234,11 +283,16 @@ enum TrackSource: Hashable {
     case artist(String)
     case mix(name: String, seed: Track)
     case search(name: String, query: String, songsOnly: Bool)
+    /// An artist's most played songs.
+    case top(String)
+    /// A playlist on YouTube that isn't in the library.
+    case online(OnlinePlaylist)
 }
 
 /// Loads mixes and search shelves, and remembers them while the app runs.
 actor Catalog {
     static let shared = Catalog()
+    static func parts(_ query: String) -> [String] { query.split(separator: "|").map(String.init) }
     private var cache: [TrackSource: (tracks: [Track], loaded: Date)] = [:]
     /// The first song of a mix, for its picture. Kept for a week so that Home doesn't search for it every time.
     func cover(of source: TrackSource) async -> Track? {
@@ -247,7 +301,12 @@ actor Catalog {
         let key = "cover." + name
         if let data = UserDefaults.standard.data(forKey: key), let cover = try? JSONDecoder().decode(Cover.self, from: data),
            cover.query == query, cover.made.timeIntervalSinceNow > -7 * 86400, cache[source] == nil || cache[source]?.tracks.first == cover.track { return cover.track }
-        guard let first = try? await Gate.$isOptional.withValue(true, operation: { try await tracks(for: source) }).first else { return nil }
+        let first = await Gate.$isOptional.withValue(true) {
+            // A blend starts with the first song of its first search. The other searches can wait until it's opened.
+            if let part = Self.parts(query).dropLast().first { return try? await YouTubeAPI.search(part, length: .under4Minutes).first(where: YouTubeAPI.isSingleSong) }
+            return try? await tracks(for: source).first
+        }
+        guard let first else { return nil }
         UserDefaults.standard.set(try? JSONEncoder().encode(Cover(query: query, made: .now, track: first)), forKey: key)
         return first
     }
@@ -255,6 +314,22 @@ actor Catalog {
     /// Kept between launches, so each artist is looked up only once.
     private var photos = UserDefaults.standard.dictionary(forKey: "artistPhotos") as? [String: String] ?? [:]
     private var lookups: [String: Task<URL?, Never>] = [:]
+
+    private var artists: [String: (info: ArtistInfo, loaded: Date)] = [:]
+
+    /// The artist page, remembered for an hour.
+    func artist(_ name: String) async throws -> ArtistInfo {
+        if let hit = artists[name], hit.loaded.timeIntervalSinceNow > -3600 { return hit.info }
+        let info = try await ArtistInfo.load(name)
+        if !info.top.isEmpty { artists[name] = (info, .now) }
+        return info
+    }
+
+    /// A search already brings the pictures of the artists it finds.
+    func remember(_ channels: [YouTubeAPI.Channel]) {
+        for channel in channels where channel.isArtist { if let photo = channel.photo, photos[Taste.key(channel.name)] == nil { photos[Taste.key(channel.name)] = photo.absoluteString } }
+        UserDefaults.standard.set(photos, forKey: "artistPhotos")
+    }
 
     func photo(of artist: String) async -> URL? {
         let key = Taste.key(artist)
@@ -274,7 +349,10 @@ actor Catalog {
         switch collection {
         case .mix(_, let seed): tracks = try await YouTubeAPI.mix(for: seed.id)
         case .search(_, let query, let songsOnly):
-            tracks = try await songsOnly ? YouTubeAPI.songs(query) : YouTubeAPI.search(query)
+            let parts = Self.parts(query)
+            tracks = try await parts.count > 1 ? YouTubeAPI.blend(parts) : songsOnly ? YouTubeAPI.songs(query) : YouTubeAPI.search(query)
+        case .top(let name): return try await artist(name).top
+        case .online(let list): tracks = try await YouTubeAPI.playlist(list.id).tracks
         default: return []
         }
         if !tracks.isEmpty { cache[collection] = (tracks, .now) }

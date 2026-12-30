@@ -149,6 +149,8 @@ class Library(private val file: File, private val now: () -> Long = System::curr
         is TrackSource.Artist -> source.name
         is TrackSource.Mix -> source.name
         is TrackSource.Search -> source.name
+        is TrackSource.Top -> source.name
+        is TrackSource.Online -> source.list.name
     }
 
     fun playlist(id: String) = playlists.firstOrNull { it.id == id }
@@ -198,6 +200,9 @@ class Library(private val file: File, private val now: () -> Long = System::curr
         val old = playlists.firstOrNull { it.youtubeId == youtubeId }
         if (old != null) edit(old.id) { it.copy(tracks = tracks) } else insert(Playlist(name, tracks, youtubeId = youtubeId))
     }
+
+    fun isSaved(list: OnlinePlaylist) = playlists.any { it.youtubeId == list.id }
+    fun save(list: OnlinePlaylist, tracks: List<Track>) { if (!isSaved(list)) insert(Playlist(list.name, tracks, youtubeId = list.id)) }
 
     fun lyricOffset(track: Track) = contents.lyricOffsets[track.id]
     fun setLyricOffset(seconds: Double?, track: Track) {

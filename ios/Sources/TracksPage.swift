@@ -11,15 +11,17 @@ struct TracksPage: View {
     @State private var tint = Color.surface
     @State private var isLoading = false
     @State private var error: String?
+    @State private var isRemixing = false
     @State private var isRenaming = false
     @State private var isDeleting = false
     @State private var name = ""
 
-    private var isRemote: Bool { switch source { case .mix, .search, .daily, .fresh: true; default: false } }
+    private var isRemote: Bool { switch source { case .mix, .search, .daily, .fresh, .top, .online: true; default: false } }
     private var isSuggested: Bool { source == .daily || source == .fresh }
     private var reasons: [String: String] { Dictionary(recommender.ready(source).map { ($0.id, $0.reason) }) { a, _ in a } }
     private var tracks: [Track] { isSuggested ? recommender.ready(source).map(\.track) : isRemote ? library.visible(loaded) : library.tracks(in: source) }
     private var title: String { library.title(of: source) }
+    private var online: OnlinePlaylist? { if case .online(let list) = source { list } else { nil } }
     private var playlist: Playlist? {
         if case .playlist(let id) = source { library.playlists.first { $0.id == id } } else { nil }
     }
@@ -40,7 +42,13 @@ struct TracksPage: View {
         }
         .background(.ground)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { if playlist != nil { ToolbarItem(placement: .topBarTrailing) { options } } }
+        .toolbar {
+            if playlist != nil { ToolbarItem(placement: .topBarTrailing) { options } }
+            if source == .daily, !tracks.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) { Button("New Daily Mix", systemImage: "arrow.clockwise") { remix() }.disabled(isRemixing) }
+            }
+        }
+        .sensoryFeedback(.success, trigger: isRemixing) { old, now in old && !now }
         .task(id: tracks.first?.id) { player.prepare(tracks.prefix(2)); tint = await Tint.of(cover) }
         .task { if isRemote { await load() } }
         .alert("Rename Playlist", isPresented: $isRenaming) {
@@ -57,16 +65,17 @@ struct TracksPage: View {
         }
     }
 
-    private var cover: Track? { if case .mix(_, let seed) = source { seed } else { tracks.first } }
+    private var isFound: Bool { switch source { case .search, .top: true; default: false } }
+    private var cover: Track? { if case .mix(_, let seed) = source { seed } else if case .online(let list) = source { list.cover } else { tracks.first } }
 
     private var header: some View {
         VStack(spacing: 4) {
             Group {
-                if case .search = source, let first = tracks.first { ArtworkFill(track: first, large: true).clipShape(.rect(cornerRadius: 22)) } else { SourceCover(source: source, radius: 22) }
+                if isFound, let first = tracks.first { ArtworkFill(track: first, large: true).clipShape(.rect(cornerRadius: 22)) } else { SourceCover(source: source, radius: 22) }
             }
             .frame(width: 206, height: 206).shadow(color: .black.opacity(0.45), radius: 24, y: 14).padding(.bottom, 14)
             Text(title).font(.title.bold()).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
-            if !tracks.isEmpty { Text(summary).font(.subheadline).foregroundStyle(.white.opacity(0.75)) }
+            if !tracks.isEmpty { Text(summary + (online.map { $0.by.isEmpty ? "" : ", by \($0.by)" } ?? "")).font(.subheadline).foregroundStyle(.white.opacity(0.75)) }
             if let error {
                 Text(error).font(.subheadline).multilineTextAlignment(.center).padding(.top, 8)
                 Button("Try Again") { Task { await load() } }
@@ -84,7 +93,13 @@ struct TracksPage: View {
                     } label: { Label("Shuffle", systemImage: "shuffle").frame(maxWidth: .infinity, minHeight: 50) }
                         .background(.white.opacity(0.17), in: .capsule).foregroundStyle(.white)
                 }
-                .buttonStyle(.plain).fontWeight(.semibold).frame(maxWidth: 460).padding(.vertical, 14)
+                .buttonStyle(.plain).fontWeight(.semibold).frame(maxWidth: 460).padding(.top, 14).padding(.bottom, online == nil ? 14 : 4)
+                if let online {
+                    let isSaved = library.isSaved(online)
+                    Button { library.save(online, tracks: loaded) } label: { Label(isSaved ? "In your library" : "Save to library", systemImage: isSaved ? "checkmark" : "plus").frame(maxWidth: .infinity, minHeight: 50) }
+                        .background(.accent.opacity(0.18), in: .capsule).foregroundStyle(.accent).buttonStyle(.plain).fontWeight(.semibold).frame(maxWidth: 460).padding(.bottom, 14)
+                        .disabled(isSaved).sensoryFeedback(.success, trigger: isSaved)
+                }
             }
         }
         .frame(maxWidth: .infinity).padding(.horizontal, 20)
@@ -104,6 +119,14 @@ struct TracksPage: View {
             }
             Button("Rename", systemImage: "pencil") { name = title; isRenaming = true }
             Button("Delete Playlist", systemImage: "trash", role: .destructive) { isDeleting = true }
+        }
+    }
+
+    private func remix() {
+        isRemixing = true
+        Task {
+            do { try await recommender.refreshDaily(); error = nil } catch { self.error = error.localizedDescription }
+            isRemixing = false
         }
     }
 

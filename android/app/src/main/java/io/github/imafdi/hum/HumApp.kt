@@ -34,6 +34,7 @@ class Hum(context: Context, folder: File, val store: Store) {
     val matcher = Matcher(api)
     val player = Player(context, library, AudioStream(client, gate), matcher, gate, store, scope, recommender::continuation)
 
+    val search = SearchSession(api, catalog, scope)
     val updates = Updates(context, client, store, scope) { player.isPlaying || player.pausedAt > System.currentTimeMillis() - 30 * 60_000 }
 
     init { Diary.store = store }
