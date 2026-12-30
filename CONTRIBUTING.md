@@ -26,7 +26,7 @@ Don't attach your Spotify file or Hum's library file. They contain personal data
 
 - **Both apps share the same rules.** Files have matching names, such as `Taste.swift` and `Taste.kt`. If you change how songs are scored, titles are cleaned or lyrics are matched, change both, or say in the pull request that the other one is still open.
 - **Go easy on YouTube.** Every request goes through `Gate`, which limits and paces them. Please don't go around it. Work nobody is waiting for is marked as optional, so it stops first.
-- **Nothing leaves the phone** except requests to YouTube and LRCLIB. No accounts, analytics or ads.
+- **Nothing leaves the phone** except requests to YouTube, LRCLIB, and GitHub for new versions. No accounts, analytics or ads.
 - **Few dependencies.** Use what the platform offers before adding a library.
 - Rules that can go wrong quietly, such as title cleaning, lyrics matching and the Spotify import, need a test.
 

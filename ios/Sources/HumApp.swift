@@ -5,7 +5,9 @@ struct HumApp: App {
     @State private var library: Library
     @State private var player: Player
     @State private var recommender: Recommender
+    @State private var updates = Updates()
     @State private var showsSplash = true
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let library = Library()
@@ -22,8 +24,10 @@ struct HumApp: App {
                 .environment(library)
                 .environment(player)
                 .environment(recommender)
+                .environment(updates)
                 .tint(.accent)
                 .preferredColorScheme(.dark)
+                .task(id: scenePhase) { if scenePhase == .active { await updates.check() } }
         }
     }
 }
@@ -55,6 +59,7 @@ struct RootView: View {
         .sheet(isPresented: $showsPlayer) { NowPlayingView() }
         // The player is a sheet of its own and shows this itself.
         .sheet(item: Binding { showsPlayer ? nil : player.fixing } set: { player.fixing = $0 }) { WrongSongView(track: $0) }
+        .modifier(EditsNames(isActive: !showsPlayer))
         .fullScreenCover(isPresented: .constant(asksTaste && !library.taste.isSetUp)) { SetupView() }
         .alert("Library not saved", isPresented: .constant(library.saveError != nil)) {} message: {
             Text(library.saveError ?? "")

@@ -26,6 +26,8 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: Hum
+        CFBundleShortVersionString: "1.1.0"
+        CFBundleVersion: "2"
         UIBackgroundModes: [audio]
         UILaunchScreen: { UIColorName: LaunchBackground }
         UIUserInterfaceStyle: Dark

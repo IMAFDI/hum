@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -111,6 +112,12 @@ fun TasteScreen(padding: PaddingValues) {
                 }
                 Box(Modifier.fillMaxWidth().clickable { isForgetting = true }.heightIn(min = 58.dp).padding(horizontal = 16.dp), Alignment.CenterStart) { Label("Forget what Hum has learned", weight = FontWeight.SemiBold, color = Color(0xFFFF8F73)) }
             }
+            val updates = LocalHum.current.updates
+            Row(Modifier.padding(horizontal = 20.dp).clip(RoundedCornerShape(22.dp)).background(Raised).toggleable(updates.isOn, role = Role.Switch) { updates.isOn = it }.heightIn(min = 58.dp).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Label("Update Hum automatically", weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(updates.isOn, null, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = Color.White))
+            }
+            Note("This is Hum ${updates.current}. It asks GitHub once a day.", Modifier.padding(start = 36.dp, end = 36.dp, top = 9.dp, bottom = 24.dp))
         }
         AnimatedVisibility(didForget, Modifier.align(Alignment.TopCenter).padding(top = padding.calculateTopPadding() + 8.dp), fadeIn() + slideInVertically(), fadeOut() + slideOutVertically()) {
             Row(Modifier.background(Color(0xFF35323B), CircleShape).padding(horizontal = 18.dp, vertical = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon(Icons.check, null, Modifier.size(18.dp)); Label("Forgotten. Suggestions start fresh.", 15.sp, FontWeight.SemiBold) }

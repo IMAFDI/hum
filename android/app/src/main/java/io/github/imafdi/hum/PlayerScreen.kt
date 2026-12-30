@@ -54,7 +54,7 @@ fun PlayerScreen(onClose: () -> Unit) {
     var showsQueue by remember { mutableStateOf(false) }
     var showsLyrics by remember { mutableStateOf(false) }
     var showsWaiting by remember { mutableStateOf(false) }
-    val lyrics by produceState<Lyrics?>(null, track.id) { value = null; value = hum.lyrics.lyrics(track) }
+    val lyrics by produceState<Lyrics?>(null, track.id, track.name, track.by) { value = null; value = hum.lyrics.lyrics(track) }
     // Prepared songs start at once. Don't flash the message for them.
     LaunchedEffect(player.isLoading && player.isPlaying) { showsWaiting = false; if (player.isLoading && player.isPlaying) { delay(400); showsWaiting = true } }
 

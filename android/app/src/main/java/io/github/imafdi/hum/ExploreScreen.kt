@@ -148,7 +148,7 @@ private fun MoodMap() {
     var minutes by rememberSaveable { mutableStateOf<Int?>(null) }
     val mood = moods[spot]
     // The left column leans on who you already listen to.
-    val artist = if (spot % 3 == 0) library.history.firstOrNull { it.tag != "Podcast" && it.duration < TitleCleaner.LONG_TRACK }?.by else null
+    val artist = if (spot % 3 == 0) library.history.firstOrNull { !it.isSpoken && it.duration < TitleCleaner.LONG_TRACK }?.by else null
     val source = TrackSource.Search(mood.name, listOfNotNull(artist ?: library.taste.language(), mood.words, "songs", if (spot % 3 == 2) Year.now().toString() else null).joinToString(" "))
     val found = load(source) { hum.catalog.tracks(source).also { hum.player.prepare(library.visible(it).take(1)) } }
     val tracks = found.value?.let(library::visible).orEmpty()

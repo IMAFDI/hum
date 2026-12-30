@@ -77,7 +77,7 @@ class Recommender(private val library: Library, private val api: YouTubeApi, pri
     /** What plays after `track` when the queue ends: close to that song, but chosen by taste. */
     suspend fun continuation(track: Track, queue: List<Track>): List<Track> {
         val mix = try { api.mix(track.id) } catch (_: IOException) { emptyList() }
-        if (track.tag == "Podcast" || track.duration >= TitleCleaner.LONG_TRACK) {
+        if (track.isSpoken || track.duration >= TitleCleaner.LONG_TRACK) {
             val known = queue.map { it.id }.toSet()
             return library.visible(mix).filter { it.id !in known }
         }

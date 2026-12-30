@@ -34,7 +34,7 @@ struct NowPlayingView: View {
             .animation(.easeInOut(duration: 0.4), value: track)
             .animation(.easeInOut(duration: 0.3), value: lyrics)
             .task(id: track.id) { tint = await Tint.of(track) }
-            .task(id: track.id) {
+            .task(id: [track.id, track.name, track.by]) {
                 lyrics = nil
                 let found = await LyricsStore.shared.lyrics(for: track)
                 if Task.isCancelled { return }
@@ -53,6 +53,7 @@ struct NowPlayingView: View {
             }
             .sheet(isPresented: $showsQueue) { QueueView() }
             .sheet(item: Bindable(player).fixing) { WrongSongView(track: $0) }
+            .modifier(EditsNames())
             .presentationDragIndicator(.hidden)
         }
     }

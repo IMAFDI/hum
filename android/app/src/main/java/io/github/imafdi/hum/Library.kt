@@ -25,6 +25,8 @@ class Library(private val file: File, private val now: () -> Long = System::curr
         val past: Past? = null,
         /** Seconds between a video and the song its lyrics were timed for, set by the listener. */
         val lyricOffsets: Map<String, Double> = emptyMap(),
+        /** Names typed by the listener. */
+        val names: Map<String, Names.Name> = emptyMap(),
     )
 
     private var state by mutableStateOf(read())
@@ -34,7 +36,27 @@ class Library(private val file: File, private val now: () -> Long = System::curr
 
     private var contents: Contents
         get() = state
-        set(value) { state = value; save(value) }
+        set(value) {
+            val old = state
+            state = value
+            save(value)
+            if (value.playlists != old.playlists) compareNames()
+        }
+
+    init { Names.byHand = contents.names; compareNames() }
+
+    private fun compareNames() {
+        val lists = contents.playlists.map { it.tracks }
+        writer.execute { Names.compare(lists).let { if (it != Names.fromLists) Names.fromLists = it } }
+    }
+
+    fun isRenamed(track: Track) = track.id in contents.names
+
+    /** Without a name, Hum's own is used again. */
+    fun rename(track: Track, name: Names.Name?) {
+        contents = contents.copy(names = if (name == null) contents.names - track.id else contents.names + (track.id to name))
+        Names.byHand = contents.names
+    }
 
     val liked get() = contents.liked
     val history get() = contents.history
@@ -89,20 +111,20 @@ class Library(private val file: File, private val now: () -> Long = System::curr
     val recentlyAdded: List<Item> get() = (playlists.map(Item::List) + liked.map(Item::Song)).sortedByDescending { contents.addedAt[it.id] ?: 0 }
 
     private val saved get() = (liked + playlists.flatMap { it.tracks }).distinctBy { it.id }
-    val songs get() = saved.filter { it.tag != "Podcast" }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    val songs get() = saved.filterNot { it.tag == "Podcast" }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     val podcasts get() = saved.filter { it.tag == "Podcast" }
     val artists: List<Pair<String, List<Track>>> get() = songs.groupBy { it.by }.toList().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.first })
 
     /** Most played songs of the last 30 days. Empty until there's enough to be worth showing. */
     val onRepeat: List<Pair<Track, Int>> get() {
-        val top = contents.plays.map { it.track }.filter { it.tag != "Podcast" }.groupBy { it.id }.values.map { it.first() to it.size }
+        val top = contents.plays.map { it.track }.filterNot { it.isSpoken }.groupBy { it.id }.values.map { it.first() to it.size }
             .filter { it.second > 1 }.sortedWith(compareByDescending<Pair<Track, Int>> { it.second }.thenBy { it.first.name })
         return if (top.size < 4) emptyList() else top.take(20)
     }
 
     /** Artists by how much they're played and liked, with a song of theirs. */
     val topArtists: List<Pair<String, Track>> get() = (contents.plays.map { it.track } + history + liked)
-        .filter { it.tag != "Podcast" && it.duration < TitleCleaner.LONG_TRACK && !TitleCleaner.isLabel(it.leadArtist) }
+        .filter { !it.isSpoken && it.duration < TitleCleaner.LONG_TRACK && !TitleCleaner.isLabel(it.leadArtist) }
         .groupBy { it.leadArtist }.entries.sortedWith(compareByDescending<Map.Entry<String, List<Track>>> { it.value.size }.thenBy { it.key })
         .take(10).map { it.key to it.value.first() }
 

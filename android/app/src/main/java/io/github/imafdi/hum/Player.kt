@@ -60,6 +60,17 @@ class Player(
         private set
     /** The song being corrected with "Wrong Song?". */
     var fixing by mutableStateOf<Track?>(null)
+    /** The song whose name is being edited. */
+    var renaming by mutableStateOf<Track?>(null)
+
+    fun rename(track: Track, name: Names.Name?) {
+        library.rename(track, name)
+        // The notification and the lock screen show it too.
+        for (i in 0 until exo.mediaItemCount) {
+            val entry = queue.entries.firstOrNull { it.id.toString() == exo.getMediaItemAt(i).mediaId } ?: continue
+            if (entry.track.id == track.id) exo.replaceMediaItem(i, item(entry))
+        }
+    }
 
     private var sleepState by mutableStateOf<Sleep>(Sleep.Off)
     var sleepsAt by mutableLongStateOf(0L)
@@ -95,6 +106,9 @@ class Player(
         .setWakeMode(C.WAKE_MODE_NETWORK)
         .build()
 
+    /** So that an update doesn't throw away a queue that was only paused for a moment. */
+    var pausedAt = 0L
+        private set
     private var switching: Job? = null
     private var announced: Long? = null
     private var failures = 0
@@ -107,7 +121,7 @@ class Player(
         exo.addListener(object : androidx.media3.common.Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 isPlaying = playWhenReady
-                if (!playWhenReady) rememberPosition()
+                if (!playWhenReady) { rememberPosition(); pausedAt = System.currentTimeMillis() }
             }
 
             override fun onPlaybackStateChanged(state: Int) {

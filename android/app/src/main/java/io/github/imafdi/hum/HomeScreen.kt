@@ -85,11 +85,15 @@ fun PageTitle(text: String, actions: @Composable RowScope.() -> Unit = {}) = Row
 private fun LazyListScope.shelves(vararg items: Pair<String, String>, songsOnly: Boolean = true) =
     items(items.toList(), key = { it.second }) { (name, query) -> Shelf(TrackSource.Search(name, query, songsOnly)) }
 
+/** YouTube has no mixes for spoken recordings. */
+private fun hasMix(track: Track) = !track.isSpoken && track.duration < TitleCleaner.LONG_TRACK
+
 private fun LazyListScope.forYou(hum: Hum, screens: Screens, hour: Int) {
     val library = hum.library
     val artists = library.topArtists
     val onRepeat = library.onRepeat
     val last = library.history.firstOrNull()
+    hum.updates.available?.let { release -> item("update") { UpdateCard(release) } }
     item {
         Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(14.dp)) {
             (hum.player.current ?: last)?.let { ContinueCard(it) }
@@ -121,15 +125,39 @@ private fun LazyListScope.forYou(hum: Hum, screens: Screens, hour: Int) {
     if (artists.size > 2) item { ArtistsRow(artists) }
     item {
         val spoken = library.taste.languages.firstOrNull()?.let { "$it " }.orEmpty()
-        val seeds = library.history.filter { it.tag != "Podcast" && it.duration < TitleCleaner.LONG_TRACK }.distinctBy { it.by }.take(3)
+        val seeds = library.history.filter { hasMix(it) }.distinctBy { it.by }.take(3)
         val mixes = listOf(TrackSource.Daily, TrackSource.Fresh) + seeds.map { TrackSource.Mix("${it.by} Mix", it) } +
             // Not the language of the day: these two keep their picture for a week.
             listOf(TrackSource.Search("Slow Morning", spoken + "soft acoustic songs"), TrackSource.Search("Fast Lane", spoken + "high energy workout songs"))
         Title("Made for you", Modifier.padding(start = 20.dp, bottom = 12.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(mixes) { MixCard(it) } }
     }
-    if (last != null) item(last.id) { Because(last) } else shelves("Trending songs" to "trending songs official video")
+    val seed = library.history.firstOrNull(::hasMix)
+    if (seed != null) item(seed.id) { Because(seed) } else if (last == null) shelves("Trending songs" to "trending songs official video")
     if ("Podcasts" in library.taste.themes) shelves("Popular podcasts" to library.taste.language()?.let { "$it " }.orEmpty() + "podcast full episode", songsOnly = false)
+}
+
+@Composable
+private fun UpdateCard(release: Updates.Release) {
+    val updates = LocalHum.current.updates
+    val context = LocalContext.current
+    Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().background(Panel, RoundedCornerShape(20.dp)).padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Label("Hum ${release.version} is available", weight = FontWeight.SemiBold)
+                Note(updates.error ?: when {
+                    updates.isWorking -> "Getting the update"
+                    updates.isAutomatic -> "Installs by itself when you're not using Hum"
+                    else -> "Android asks whether Hum may install updates"
+                })
+            }
+            IconAction(Icons.close, "Not now", iconSize = 18.dp, color = Soft) { updates.dismiss() }
+        }
+        Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            if (updates.isWorking) Spinner() else Chip("Update now", true) { updates.update() }
+            TextAction("See what's new") { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(release.page))) }
+        }
+    }
 }
 
 @Composable
@@ -316,11 +344,14 @@ fun Cover(source: TrackSource, modifier: Modifier = Modifier) {
 private fun Because(track: Track) {
     val hum = LocalHum.current
     val mix = load(track.id) { hum.catalog.tracks(TrackSource.Mix("Daily Mix", track)) }
+    val model = hum.library.model
+    val tracks = mix.value.orEmpty().filter { it.id != track.id && !model.isHidden(it) }.take(5)
+    // YouTube has nothing like this song. Trying again wouldn't help.
+    if (mix.value != null && tracks.isEmpty()) return
     Title("Because you played ${track.name}", Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp))
     if (mix.error != null) TextAction("Couldn't load. Try again", Modifier.padding(horizontal = 16.dp), icon = Icons.refresh, onClick = mix.retry)
     if (mix.isLoading) Column(Modifier.padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp)) { repeat(5) { Box(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(10.dp)).background(Raised)) } }
-    val model = hum.library.model
-    mix.value.orEmpty().filter { it.id != track.id && !model.isHidden(it) }.take(5).forEach { TrackRow(it) { hum.player.play(listOf(it), source = "Because you played ${track.name}") } }
+    tracks.forEach { TrackRow(it) { hum.player.play(listOf(it), source = "Because you played ${track.name}") } }
 }
 
 @Composable

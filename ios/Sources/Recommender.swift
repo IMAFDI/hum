@@ -76,7 +76,7 @@ final class Recommender {
     /// What plays after `track` when the queue ends: close to that song, but chosen by taste.
     func continuation(of track: Track, avoiding queue: [Track]) async -> [Track] {
         let mix = (try? await YouTubeAPI.mix(for: track.id)) ?? []
-        guard track.tag != "Podcast", track.duration < TitleCleaner.longTrack else {
+        guard !track.isSpoken, track.duration < TitleCleaner.longTrack else {
             let known = Set(queue.map(\.id))
             return library.visible(mix).filter { !known.contains($0.id) }
         }

@@ -106,6 +106,65 @@ class HumTest {
         check("(Official Video)", "X", "(Official Video)", "X") // nothing left: keep YouTube's title
     }
 
+    /** Real titles. These were wrong in 1.0. */
+    @Test fun betterNames() {
+        fun check(title: String, channel: String, name: String, artist: String, duration: Double = 240.0) =
+            TitleCleaner.clean(title, channel, duration).let { assertEquals(title, listOf(name, artist), listOf(it.name, it.artist)) }
+        for (length in listOf(600.0, 2400.0))
+            check("Quran 13   Surah Ar Ra'd سورة الرعد   Sheikh Omar Al Harun - With English Translation", "Some Channel", "Quran 13 Surah Ar Ra'd", "Sheikh Omar Al Harun", length)
+        check("Tafseer Surah An Naba | سورة النبأ | Dars-2 | Shaykh Omar Al Harun حفظه الله", "Some Channel", "Tafseer Surah An Naba, Dars-2", "Shaykh Omar Al Harun", 5700.0)
+        check("Omar Al Harun - Surah Ar Rahman", "The Word", "Surah Ar Rahman", "Omar Al Harun")
+        check("Surah 36 - Yasin", "The Word", "Surah 36 - Yasin", "The Word")
+        check("What is patience? - Hafiz Omar Harun", "Some Channel", "What is patience?", "Hafiz Omar Harun")
+        check("001 A Good Topic Shaikh Omar Al Harun Hafizahullah 03/05/2020", "Some Channel", "001 A Good Topic", "Shaikh Omar Al Harun")
+        check("\"Good Manners\" Shaikh Omar Al Harun Hafizahullah 24/08/2020", "Some Channel", "Good Manners", "Shaikh Omar Al Harun")
+        check("Aastha Gill - Buzz feat Badshah | Priyank Sharma | Official Music Video", "Sony Music India", "Buzz", "Aastha Gill")
+        assertFalse(song("u", "Tumhe Dillagi | Ustad Nusrat Fateh Ali Khan", "OSA", 500.0).isSpoken)
+        // A name in the middle of a sentence isn't the speaker, and ﷺ is never dropped.
+        check("Can Maulana Omar give a lecture here | Someone", "Answers", "Can Maulana Omar give a lecture here", "Answers")
+        assertTrue('ﷺ' in TitleCleaner.clean("The Prophet ﷺ on patience by Shaikh Omar Harun", "X", 300.0).name)
+        check("Twilight - Chapter 1: First Sight (Audiobook)", "Jae Reads", "Twilight - Chapter 1: First Sight (Audiobook)", "Jae Reads")
+        check("Shayad - Love Aaj Kal | Kartik | Sara | Arushi | Pritam | Arijit Singh", "Sony Music India", "Shayad", "Arijit Singh")
+        check("Jhol | Coke Studio Pakistan | Season 15 | Maanu x Annural Khalid", "Coke Studio Pakistan", "Jhol", "Maanu x Annural Khalid")
+        check("KHAAB | AKHIL | PARMISH VERMA |  PUNJABI SONG 2025 | CROWN RECORDS", "Crown Records", "Khaab", "Akhil")
+        check("Tu Hi Haqeeqat - Slowed + Reverb + Lofi - AkduWave", "AkduWave", "Tu Hi Haqeeqat", "AkduWave")
+        check("Joe Rogan Experience #2506 - Michelle Thaller", "PowerfulJRE", "Joe Rogan Experience #2506 - Michelle Thaller", "PowerfulJRE", 9452.0)
+        assertTrue(song("q", "Quran 1 Surah Al Faatiha", "X", 44.0).isSpoken)
+        assertFalse(song("s", "Ed Sheeran - Perfect", "Ed Sheeran", 280.0).isSpoken)
+    }
+
+    /** What repeats in a playlist isn't the name. */
+    @Test fun namesFromAPlaylist() {
+        fun names(titles: List<String>, channel: String) = TitleCleaner.clean(titles.mapIndexed { i, it -> song("$i", it, channel, 300.0) }).map { "${it.name} / ${it.artist}" }
+        assertEquals("Surah 001 - Al-Fatiha (The Opening) / Islam", names(listOf("Al-Fatiha (The Opening)", "Al-Baqarah (The Cow)", "Al-'Imran", "An-Nisa'", "Al-Ma'idah").mapIndexed { i, it -> "Quran with Urdu Translate / Surah 00${i + 1} - $it" }, "Islam")[0])
+        assertEquals("Patience / Omar Ibn Harun", names(listOf("Beard Is Beautiful", "Patience", "Lying about People", "Good Manners", "Fajr").map { "$it - Omar Ibn Harun" }, "Some Channel")[1])
+    }
+
+    @Test fun renaming() {
+        val file = File.createTempFile("names", ".json").apply { delete() }
+        val track = song("rename-me", "Warning (Official Video)", "Gem Tunes", 200.0)
+        Library(file).apply { rename(track, Names.Name("Warning", "Masoom Sharma")); flush() }
+        assertEquals("Warning / Masoom Sharma", "${track.name} / ${track.by}")
+        val library = Library(file) // reopened
+        assertTrue(library.isRenamed(track))
+        assertEquals("Masoom Sharma", track.by)
+        library.rename(track, null)
+        assertEquals("Gem Tunes", track.by)
+        // A playlist's names arrive on their own.
+        library.importPlaylist("PL", "Talks", (1..5).map { song("talk$it", "Topic $it day - Omar Ibn Harun", "Some Channel", 300.0) })
+        library.flush()
+        assertEquals("Topic 1 day", library.playlists[0].tracks[0].name)
+    }
+
+    @Test fun updates() {
+        assertTrue(Updates.isNewer("1.10.0", "1.9.2"))
+        assertTrue(Updates.isNewer("1.1.0", "1.0"))
+        assertFalse(Updates.isNewer("1.1.0", "1.1.0"))
+        assertFalse(Updates.isNewer("1.0.0", "1.1.0"))
+        val release = json.decodeFromString<Updates.Release>("""{"tag_name":"v1.2.0","html_url":"https://x","body":"…","assets":[{"name":"Hum.ipa","browser_download_url":"https://x/i"},{"name":"Hum.apk","browser_download_url":"https://x/a","digest":"sha256:ab","size":3}]}""")
+        assertEquals("1.2.0 https://x/a", "${release.version} ${release.apk?.url}")
+    }
+
     @Test fun links() {
         assertEquals("dQw4w9WgXcQ", YouTubeLink.parse("https://youtu.be/dQw4w9WgXcQ?si=abc")?.video)
         assertEquals("PLabc", YouTubeLink.parse("https://music.youtube.com/playlist?list=PLabc&si=x")?.playlist)

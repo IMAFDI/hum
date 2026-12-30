@@ -85,7 +85,7 @@ class TasteModel(val taste: Taste, plays: List<Event>, skips: List<Event>, priva
         if (past != null && past.made > forgottenAt("everything")) {
             past.artists.filter { past.made > forgottenAt("artist:" + it.name.key()) }.forEach { add(it.name, 6 * it.strength) }
         }
-        this.plays.filter { it.track.tag != "Podcast" }.forEach { add(it.track.leadArtist, (if (it.finished) 1.5 else 1.0) * age(it)) }
+        this.plays.filter { !it.track.isSpoken }.forEach { add(it.track.leadArtist, (if (it.finished) 1.5 else 1.0) * age(it)) }
         this.skips.forEach { add(it.track.leadArtist, -1.5 * age(it)) }
     }
 
@@ -106,7 +106,7 @@ class TasteModel(val taste: Taste, plays: List<Event>, skips: List<Event>, priva
 
     val facts: List<Fact> get() {
         val facts = mutableListOf<Fact>()
-        val songs = plays.filter { it.track.tag != "Podcast" }
+        val songs = plays.filter { !it.track.isSpoken }
         val played = songs.groupBy { it.track.leadArtist.key() }
         val skipped = skips.groupBy { it.track.leadArtist.key() }
         for ((key, name) in names.entries.sortedWith(compareByDescending<Map.Entry<String, String>> { weights[it.key] ?: 0.0 }.thenBy { it.key })) {
@@ -141,9 +141,9 @@ class TasteModel(val taste: Taste, plays: List<Event>, skips: List<Event>, priva
         val scores = HashMap<String, Double>()
         val tracks = HashMap<String, Track>()
         fun add(track: Track, amount: Double) { tracks[track.id] = track; scores.merge(track.id, amount, Double::plus) }
-        liked.filter { it.tag != "Podcast" && !it.needsMatch }.forEach { add(it, 2.0) }
+        liked.filter { !it.isSpoken && !it.needsMatch }.forEach { add(it, 2.0) }
         for (event in plays) {
-            if (event.track.tag == "Podcast" || event.track.duration >= TitleCleaner.LONG_TRACK) continue
+            if (event.track.isSpoken || event.track.duration >= TitleCleaner.LONG_TRACK) continue
             val apart = abs(event.hour - hourOf(now))
             val sameTime = minOf(apart, 24 - apart) <= 2 && event.at > forgottenAt("night")
             add(event.track, (if (event.finished) 1.5 else 1.0) * (if (sameTime) 1.5 else 1.0) * age(event))
@@ -177,7 +177,7 @@ class TasteModel(val taste: Taste, plays: List<Event>, skips: List<Event>, priva
             return score + (dice ushr 1) % 1000 / 1000.0
         }
         val seen = avoiding.toHashSet()
-        val ranked = candidates.filter { !it.track.needsMatch && it.track.duration in 60.0..600.0 && it.track.tag != "Podcast" && !isHidden(it.track) }
+        val ranked = candidates.filter { !it.track.needsMatch && it.track.duration in 60.0..600.0 && !it.track.isSpoken && !isHidden(it.track) }
             .map { it to score(it) }.sortedWith(compareByDescending<Pair<Candidate, Double>> { it.second }.thenBy { it.first.track.id }).map { it.first }
             .filter { seen.add(song(it.track)) }
         val pools = ranked.partition { weight(it.track) > 0.5 || song(it.track) in owned }.toList().map { it.toMutableList() }

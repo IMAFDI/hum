@@ -119,6 +119,31 @@ struct TrackRow: View {
     }
 }
 
+/// The dialog behind "Edit Name".
+struct EditsNames: ViewModifier {
+    @Environment(Player.self) private var player
+    @Environment(Library.self) private var library
+    /// The player is a sheet of its own and shows this itself.
+    var isActive = true
+    @State private var name = ""
+    @State private var artist = ""
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: player.renaming) { _, track in if let track { (name, artist) = (track.name, track.by) } }
+            .alert("Edit name", isPresented: Binding { isActive && player.renaming != nil } set: { if !$0, isActive { player.renaming = nil } }, presenting: player.renaming) { track in
+                TextField("Name", text: $name)
+                TextField("Artist", text: $artist)
+                Button("Save") {
+                    let (name, artist) = (name.trimmingCharacters(in: .whitespaces), artist.trimmingCharacters(in: .whitespaces))
+                    if !name.isEmpty { player.rename(track, to: .init(name: name, artist: artist.isEmpty ? track.by : artist)) }
+                }
+                if library.isRenamed(track) { Button("Use Hum's Name") { player.rename(track, to: nil) } }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("On YouTube: \($0.title)") }
+    }
+}
+
 struct TrackMenu: View {
     @Environment(Player.self) private var player
     @Environment(Library.self) private var library
@@ -139,6 +164,8 @@ struct TrackMenu: View {
             }
             if !track.needsMatch { ShareLink(item: track.link) }
             if library.wanted(for: track) != nil { Button("Wrong Song?", systemImage: "arrow.triangle.2.circlepath") { player.fixing = track } }
+            Button("Edit Name", systemImage: "pencil") { player.renaming = track }
+            Button("Swap Name and Artist", systemImage: "arrow.left.arrow.right") { player.rename(track, to: .init(name: track.by, artist: track.name)) }
             Menu("Not for Me", systemImage: "nosign") {
                 Button("Hide This Song") { library.taste.hiddenTracks.append(track); leave() }
                 Button("Hide \(track.leadArtist)") { library.taste.hiddenArtists.append(track.leadArtist); leave() }

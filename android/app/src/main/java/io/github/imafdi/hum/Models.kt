@@ -14,7 +14,13 @@ data class Track(val id: String, val title: String, val artist: String, val dura
     /** "Ali Sethi x Shae Gill" → "Ali Sethi" */
     val leadArtist get() = by.split(separators, 2).first().ifBlank { by }
 
-    private val clean get() = cleaned.getOrPut(this) { TitleCleaner.clean(title, artist, duration) }
+    /** Talk of any kind, not music. */
+    val isSpoken get() = tag == "Podcast" || clean.isSpoken
+
+    private val clean: CleanTitle get() {
+        val clean = cleaned.getOrPut(this) { TitleCleaner.clean(title, artist, duration) }
+        return Names[id]?.let { clean.copy(name = it.name, artist = it.artist) } ?: clean
+    }
 
     /** Songs from Spotify have no video until they're first played. */
     val needsMatch get() = id.startsWith(UNMATCHED)

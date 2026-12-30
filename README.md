@@ -28,7 +28,7 @@ Free and open source, for iPhone and Android. No account, no ads, no tracking.
 - **Learns what you like.** A **Daily Mix** and a weekly **New for You**, made from what you play, like and skip. **Your taste** shows what Hum has learned, and you can correct it.
 - **Lyrics that follow.** Lines light up as they are sung. If they are off, tap the line you hear, and Hum remembers it for that song.
 - **Finds music your way.** By mood, from calm to energetic. By how much time you have. By search, or by a pasted YouTube link.
-- **Clean titles.** `Song (Official Video) | Label | 4K` becomes a song name, an artist and a tag.
+- **Clean titles.** `Song (Official Video) | Label | 4K` becomes a song name, an artist and a tag. You can rename any song yourself.
 - **Brings your playlists.** From public YouTube playlists, and from Spotify with the file from its "Download your data".
 
 ## Screenshots
@@ -54,6 +54,8 @@ Free and open source, for iPhone and Android. No account, no ads, no tracking.
 1. Download [**Hum.apk**](https://github.com/IMAFDI/hum/releases/latest/download/Hum.apk) on your phone.
 2. Open it. If Android asks, allow your browser or file manager to install apps.
 
+Hum then keeps itself up to date. It asks for permission the first time. On Android 12 or later, updates install on their own while you're not using Hum. On older versions you tap **Install**. You can turn this off at the bottom of **Your taste**.
+
 ### iPhone
 
 Hum isn't in the App Store, so the file isn't signed. You install it with your own Apple ID:
@@ -62,6 +64,12 @@ Hum isn't in the App Store, so the file isn't signed. You install it with your o
 2. Install it with [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io), or [build it in Xcode](#build-it-yourself).
 
 With a free Apple ID, iOS asks you to renew the app every 7 days. Your library is kept.
+
+Hum tells you when there is a new version. To get updates inside AltStore, add this address under **Sources**:
+
+```
+https://raw.githubusercontent.com/IMAFDI/hum/main/altstore.json
+```
 
 ## Questions
 
@@ -88,7 +96,7 @@ Spotify doesn't document this file, and the import has only been tested with mad
 <details>
 <summary><b>The song name or artist is wrong</b></summary><br>
 
-Hum works them out from YouTube's title, so some are wrong. The full title is in the ••• menu of every song.
+Hum works them out from YouTube's title, so some are wrong. Choose **Edit Name** or **Swap Name and Artist** in the ••• menu, and Hum remembers it. The full YouTube title is at the top of the same menu.
 </details>
 
 ## Privacy
@@ -99,6 +107,7 @@ Everything Hum knows about you stays on your phone. There is no Hum server, no a
 | --- | --- | --- |
 | YouTube | Music, search and pictures | What you search for and play, without an account |
 | [LRCLIB](https://lrclib.net) | Lyrics | Song name and artist |
+| GitHub | New versions, once a day | Nothing about you. You can turn it off |
 
 From a Spotify file, Hum opens only the parts with music, on your phone, and keeps no copy.
 
@@ -131,10 +140,11 @@ Both apps are native, SwiftUI on iPhone and Jetpack Compose on Android. They sha
 | `AudioStream` | Finds the sound of a video |
 | `Player`, `PlayQueue` | Playback, queue, speed and sleep timer |
 | `YouTubeAPI`, `Gate` | Search, mixes and playlists. `Gate` limits and paces the requests |
-| `TitleCleaner`, `ArtistGuide` | Turns YouTube titles into song, artist and tag. Artists by language |
+| `TitleCleaner`, `Names`, `ArtistGuide` | Turns YouTube titles into song, artist and tag. Your own names. Artists by language |
 | `Taste`, `Recommender` | What Hum knows about you, and the lists it makes from it |
 | `Lyrics` | Finds lyrics and picks the ones whose timing fits the video |
 | `SpotifyArchive`, `Matcher` | Reads a Spotify download and finds the video for each song |
+| `Updates` | Looks for new releases. Installs them on Android |
 
 `ios/project.yml` generates the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 </details>

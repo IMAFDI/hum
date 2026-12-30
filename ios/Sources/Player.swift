@@ -205,6 +205,13 @@ final class Player {
 
     /// The song being corrected with "Wrong Song?".
     var fixing: Track?
+    /// The song whose name is being edited.
+    var renaming: Track?
+
+    func rename(_ track: Track, to name: Names.Name?) {
+        library.rename(track, to: name)
+        publish() // the lock screen shows it too
+    }
 
     func correct(_ track: Track, to video: Track) {
         guard let wanted = library.wanted(for: track) else { return }

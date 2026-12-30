@@ -78,7 +78,7 @@ struct TasteModel {
         }
         // Three weeks ago counts half as much as today.
         func age(_ e: Event) -> Double { pow(0.5, now.timeIntervalSince(e.at) / (21 * 86400)) }
-        for e in self.plays where e.track.tag != "Podcast" { add(e.track.leadArtist, (e.finished == true ? 1.5 : 1) * age(e)) }
+        for e in self.plays where !e.track.isSpoken { add(e.track.leadArtist, (e.finished == true ? 1.5 : 1) * age(e)) }
         for e in self.skips { add(e.track.leadArtist, -1.5 * age(e)) }
         (self.weights, self.names) = (weights, names)
     }
@@ -102,7 +102,7 @@ struct TasteModel {
 
     var facts: [Fact] {
         var facts: [Fact] = []
-        let songs = plays.filter { $0.track.tag != "Podcast" }
+        let songs = plays.filter { !$0.track.isSpoken }
         let played = Dictionary(grouping: songs) { Taste.key($0.track.leadArtist) }, skipped = Dictionary(grouping: skips) { Taste.key($0.track.leadArtist) }
         for (key, name) in names.sorted(by: { (weights[$0.key] ?? 0, $1.key) > (weights[$1.key] ?? 0, $0.key) }) {
             let p = played[key] ?? [], s = skipped[key] ?? [], all = p.count + s.count, finished = p.filter { $0.finished == true }.count
@@ -137,8 +137,8 @@ struct TasteModel {
     func seeds(_ count: Int) -> [Track] {
         let hour = Calendar.current.component(.hour, from: now)
         var scores: [String: (track: Track, score: Double)] = [:]
-        for track in liked where track.tag != "Podcast" && !track.needsMatch { scores[track.id, default: (track, 0)].score += 2 }
-        for e in plays where e.track.tag != "Podcast" && e.track.duration < TitleCleaner.longTrack {
+        for track in liked where !track.isSpoken && !track.needsMatch { scores[track.id, default: (track, 0)].score += 2 }
+        for e in plays where !e.track.isSpoken && e.track.duration < TitleCleaner.longTrack {
             let apart = abs(Calendar.current.component(.hour, from: e.at) - hour), sameTime = min(apart, 24 - apart) <= 2
             let useNight = taste.forgotten["night"].map { e.at > $0 } ?? true
             scores[e.track.id, default: (e.track, 0)].score += (e.finished == true ? 1.5 : 1) * (sameTime && useNight ? 1.5 : 1) * pow(0.5, now.timeIntervalSince(e.at) / (21 * 86400))
@@ -172,7 +172,7 @@ struct TasteModel {
             return score + Double(dice % 1000) / 1000
         }
         var seen = avoiding
-        let ranked = candidates.filter { !$0.track.needsMatch && 60...600 ~= $0.track.duration && $0.track.tag != "Podcast" && !isHidden($0.track) }
+        let ranked = candidates.filter { !$0.track.needsMatch && 60...600 ~= $0.track.duration && !$0.track.isSpoken && !isHidden($0.track) }
             .map { ($0, score($0)) }.sorted { ($0.1, $1.0.track.id) > ($1.1, $0.0.track.id) }.map(\.0)
             .filter { seen.insert(Self.song($0.track)).inserted }
         func isKnown(_ c: Candidate) -> Bool { (weights[Taste.key(c.track.leadArtist)] ?? 0) > 0.5 || owned.contains(Self.song(c.track)) }

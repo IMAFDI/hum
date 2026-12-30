@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(Library.self) private var library
     @Environment(Player.self) private var player
     @Environment(Recommender.self) private var recommender
+    @Environment(Updates.self) private var updates
     // Reading it makes the greeting and "Right for now" catch up when the app comes back.
     @Environment(\.scenePhase) private var scenePhase
     @State private var filter = Filter.forYou
@@ -50,6 +51,7 @@ struct HomeView: View {
 
     @ViewBuilder private var forYou: some View {
         let _ = scenePhase
+        if let release = updates.available { UpdateCard(release: release) { updates.dismiss() }.padding(.horizontal, 20) }
         let artists = library.topArtists, onRepeat = library.onRepeat
         VStack(spacing: 14) {
             if let track = player.current ?? library.history.first { ContinueCard(track: track).onAppear { player.prepare([track]) } }
@@ -85,19 +87,22 @@ struct HomeView: View {
             player.prepare(recommender.ready(.daily).prefix(1).map(\.track))
             _ = try? await recommender.suggestions(for: .fresh)
         }
-        if let last = library.history.first {
+        if let last = library.history.first(where: hasMix) {
             Because(track: last).id(last.id)
-        } else {
+        } else if library.history.isEmpty {
             shelves([("Trending songs", "trending songs official video", true)])
         }
         if library.taste.themes.contains("Podcasts") { shelves([("Popular podcasts", (library.taste.language().map { $0 + " " } ?? "") + "podcast full episode", false)]) }
     }
 
+    /// YouTube has no mixes for spoken recordings.
+    private func hasMix(_ track: Track) -> Bool { !track.isSpoken && track.duration < TitleCleaner.longTrack }
+
     private var mixes: [TrackSource] {
         var artists: Set<String> = []
         // Not the language of the day: these two keep their picture for a week.
         let spoken = library.taste.languages.first.map { $0 + " " } ?? ""
-        let seeds = library.history.filter { $0.tag != "Podcast" && $0.duration < TitleCleaner.longTrack && artists.insert($0.by).inserted }
+        let seeds = library.history.filter { hasMix($0) && artists.insert($0.by).inserted }
         return [.daily, .fresh]
             + seeds.prefix(3).map { .mix(name: "\($0.by) Mix", seed: $0) }
             + [.search(name: "Slow Morning", query: spoken + "soft acoustic songs", songsOnly: true),
@@ -126,6 +131,26 @@ struct HomeView: View {
 
     private func shelves(_ items: [(title: String, query: String, songsOnly: Bool)]) -> some View {
         ForEach(items, id: \.query) { Shelf(source: .search(name: $0.title, query: $0.query, songsOnly: $0.songsOnly)) }
+    }
+}
+
+private struct UpdateCard: View {
+    let release: Updates.Release
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Hum \(release.version) is available").fontWeight(.semibold).lineLimit(1)
+                Text("Update it the way you installed it").font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Link("What's new", destination: release.page).font(.subheadline.weight(.semibold))
+            Button("Not now", systemImage: "xmark", action: dismiss).labelStyle(.iconOnly).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                .frame(width: 40, height: 44).contentShape(.rect)
+        }
+        .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 8)
+        .background(.white.opacity(0.08), in: .rect(cornerRadius: 20))
     }
 }
 
@@ -304,9 +329,15 @@ private struct Because: View {
     let track: Track
     @State private var tracks: [Track] = []
     @State private var failed = false
+    /// YouTube has nothing like this song. Trying again wouldn't help.
+    @State private var hasNone = false
     @State private var attempt = 0
 
     var body: some View {
+        if !hasNone { row }
+    }
+
+    private var row: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle("Because you played \(track.name)").padding(.horizontal, 20)
             if failed {
@@ -324,7 +355,8 @@ private struct Because: View {
             let mix = try? await Catalog.shared.tracks(for: .mix(name: "Daily Mix", seed: track))
             guard !Task.isCancelled else { return }
             tracks = Array((mix ?? []).filter { $0.id != track.id && !library.model.isHidden($0) }.prefix(5))
-            failed = tracks.isEmpty
+            failed = mix == nil
+            hasNone = mix != nil && tracks.isEmpty
         }
     }
 }

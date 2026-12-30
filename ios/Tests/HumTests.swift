@@ -107,6 +107,73 @@ final class HumTests: XCTestCase {
         check("(Official Video)", "X", "(Official Video)", "X") // nothing left: keep YouTube's title
     }
 
+    /// Real titles. These were wrong in 1.0.
+    func testBetterNames() {
+        func check(_ title: String, _ channel: String, _ name: String, _ artist: String, duration: Double = 240) {
+            let clean = TitleCleaner.clean(title: title, channel: channel, duration: duration)
+            XCTAssertEqual([clean.name, clean.artist], [name, artist], title)
+        }
+        for minutes in [10.0, 40] {
+            check("Quran 13   Surah Ar Ra'd سورة الرعد   Sheikh Omar Al Harun - With English Translation", "Some Channel", "Quran 13 Surah Ar Ra'd", "Sheikh Omar Al Harun", duration: minutes * 60)
+        }
+        check("Tafseer Surah An Naba | سورة النبأ | Dars-2 | Shaykh Omar Al Harun حفظه الله", "Some Channel", "Tafseer Surah An Naba, Dars-2", "Shaykh Omar Al Harun", duration: 5700)
+        check("Omar Al Harun - Surah Ar Rahman", "The Word", "Surah Ar Rahman", "Omar Al Harun")
+        check("Surah 36 - Yasin", "The Word", "Surah 36 - Yasin", "The Word")
+        check("What is patience? - Hafiz Omar Harun", "Some Channel", "What is patience?", "Hafiz Omar Harun")
+        check("001 A Good Topic Shaikh Omar Al Harun Hafizahullah 03/05/2020", "Some Channel", "001 A Good Topic", "Shaikh Omar Al Harun")
+        check("\"Good Manners\" Shaikh Omar Al Harun Hafizahullah 24/08/2020", "Some Channel", "Good Manners", "Shaikh Omar Al Harun")
+        check("Aastha Gill - Buzz feat Badshah | Priyank Sharma | Official Music Video", "Sony Music India", "Buzz", "Aastha Gill")
+        XCTAssertFalse(Track(id: "u", title: "Tumhe Dillagi | Ustad Nusrat Fateh Ali Khan", artist: "OSA", duration: 500).isSpoken)
+        // A name in the middle of a sentence isn't the speaker, and ﷺ is never dropped.
+        check("Can Maulana Omar give a lecture here | Someone", "Answers", "Can Maulana Omar give a lecture here", "Answers")
+        XCTAssertTrue(TitleCleaner.clean(title: "The Prophet ﷺ on patience by Shaikh Omar Harun", channel: "X", duration: 300).name.contains("ﷺ"))
+        check("Twilight - Chapter 1: First Sight (Audiobook)", "Jae Reads", "Twilight - Chapter 1: First Sight (Audiobook)", "Jae Reads")
+        check("Shayad - Love Aaj Kal | Kartik | Sara | Arushi | Pritam | Arijit Singh", "Sony Music India", "Shayad", "Arijit Singh")
+        check("Jhol | Coke Studio Pakistan | Season 15 | Maanu x Annural Khalid", "Coke Studio Pakistan", "Jhol", "Maanu x Annural Khalid")
+        check("KHAAB | AKHIL | PARMISH VERMA |  PUNJABI SONG 2025 | CROWN RECORDS", "Crown Records", "Khaab", "Akhil")
+        check("Tu Hi Haqeeqat - Slowed + Reverb + Lofi - AkduWave", "AkduWave", "Tu Hi Haqeeqat", "AkduWave")
+        check("Joe Rogan Experience #2506 - Michelle Thaller", "PowerfulJRE", "Joe Rogan Experience #2506 - Michelle Thaller", "PowerfulJRE", duration: 9452)
+        XCTAssertTrue(Track(id: "q", title: "Quran 1 Surah Al Faatiha", artist: "X", duration: 44).isSpoken)
+        XCTAssertFalse(Track(id: "s", title: "Ed Sheeran - Perfect", artist: "Ed Sheeran", duration: 280).isSpoken)
+    }
+
+    /// What repeats in a playlist isn't the name.
+    func testNamesFromAPlaylist() {
+        func names(_ titles: [String], _ channel: String) -> [String] {
+            TitleCleaner.clean(list: titles.map { (title: $0, channel: channel, duration: 300) }).map { $0.name + " / " + $0.artist }
+        }
+        XCTAssertEqual(names(["Al-Fatiha (The Opening)", "Al-Baqarah (The Cow)", "Al-'Imran", "An-Nisa'", "Al-Ma'idah"].enumerated().map { "Quran with Urdu Translate / Surah 00\($0 + 1) - \($1)" }, "Islam").first,
+                       "Surah 001 - Al-Fatiha (The Opening) / Islam")
+        XCTAssertEqual(names(["Beard Is Beautiful", "Patience", "Lying about People", "Good Manners", "Fajr"].map { $0 + " - Omar Ibn Harun" }, "Some Channel")[1], "Patience / Omar Ibn Harun")
+    }
+
+    @MainActor func testRenaming() async throws {
+        let file = URL.temporaryDirectory.appending(path: "\(UUID()).json"), track = Track(id: "rename-me", title: "Warning (Official Video)", artist: "Gem Tunes", duration: 200)
+        Library(file: file).rename(track, to: .init(name: "Warning", artist: "Masoom Sharma"))
+        XCTAssertEqual([track.name, track.by], ["Warning", "Masoom Sharma"])
+        let library = Library(file: file) // reopened
+        XCTAssertTrue(library.isRenamed(track))
+        XCTAssertEqual(track.by, "Masoom Sharma")
+        library.rename(track, to: nil)
+        XCTAssertEqual(track.by, "Gem Tunes")
+        // A playlist's names arrive on their own.
+        library.playlists = [Playlist(name: "Talks", tracks: (1...5).map { Track(id: "talk\($0)", title: "Topic \($0) day - Omar Ibn Harun", artist: "Some Channel", duration: 300) })]
+        for _ in 0..<50 where Names.shared["talk1"] == nil { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertEqual(library.playlists[0].tracks[0].name, "Topic 1 day")
+    }
+
+    @MainActor func testUpdates() throws {
+        XCTAssertTrue(Updates.isNewer("1.10.0", than: "1.9.2"))
+        XCTAssertFalse(Updates.isNewer("1.1.0", than: "1.1.0"))
+        XCTAssertFalse(Updates.isNewer("1.0.0", than: "1.1.0"))
+        let store = try XCTUnwrap(UserDefaults(suiteName: "updates-\(UUID())"))
+        store.set(Data(#"{"tag_name":"v99.0.0","html_url":"https://example.com/new"}"#.utf8), forKey: "updateFound")
+        let updates = Updates(store: store)
+        XCTAssertEqual(updates.available?.version, "99.0.0")
+        updates.dismiss()
+        XCTAssertNil(Updates(store: store).available)
+    }
+
     func testLinks() {
         XCTAssertEqual(YouTubeLink("https://youtu.be/dQw4w9WgXcQ?si=abc")?.video, "dQw4w9WgXcQ")
         XCTAssertEqual(YouTubeLink("https://music.youtube.com/playlist?list=PLabc&si=x")?.playlist, "PLabc")

@@ -50,13 +50,14 @@ class LyricsStore(private val client: OkHttpClient) {
     private val cache = ConcurrentHashMap<String, Answer>()
 
     suspend fun lyrics(track: Track): Lyrics? {
-        cache[track.id]?.let { return it.lyrics }
-        if (track.needsMatch || track.tag == "Podcast" || track.duration >= TitleCleaner.LONG_TRACK) return null
+        val key = "${track.id}|${track.name}|${track.by}" // another name finds other lyrics
+        cache[key]?.let { return it.lyrics }
+        if (track.needsMatch || track.isSpoken || track.duration >= TitleCleaner.LONG_TRACK) return null
         return try {
             var found = best(search("track_name" to track.name, "artist_name" to track.leadArtist), track, sameArtist = true)
             // The channel is often a film label, not the singer. Then the length has to prove it's the same song.
             if (found?.isTimed != true) found = best(search("q" to track.name), track, sameArtist = false) ?: found
-            cache[track.id] = Answer(found)
+            cache[key] = Answer(found)
             found
         } catch (_: IOException) { null } // Not remembered, so it's tried again next time.
     }

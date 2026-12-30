@@ -158,7 +158,7 @@ private struct MoodMap: View {
     private var source: TrackSource {
         let mood = Self.moods[spot]
         // The left column leans on who you already listen to.
-        let artist = spot % 3 == 0 ? library.history.first { $0.tag != "Podcast" && $0.duration < TitleCleaner.longTrack }?.by : nil
+        let artist = spot % 3 == 0 ? library.history.first { !$0.isSpoken && $0.duration < TitleCleaner.longTrack }?.by : nil
         let year = spot % 3 == 2 ? " \(Calendar.current.component(.year, from: .now))" : ""
         return .search(name: mood.name, query: [artist ?? library.taste.language(), mood.words, "songs"].compactMap(\.self).joined(separator: " ") + year, songsOnly: true)
     }

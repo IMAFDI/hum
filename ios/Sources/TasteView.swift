@@ -5,12 +5,14 @@ enum Page: Hashable { case taste, hidden }
 /// What Hum knows about the listener, and how to correct it.
 struct TasteView: View {
     @Environment(Library.self) private var library
+    @Environment(Updates.self) private var updates
     @State private var editing: SetupView.Step?
     @State private var isForgetting = false
     @State private var didForget = false
 
     var body: some View {
         @Bindable var library = library
+        @Bindable var updates = updates
         let model = library.model, facts = model.facts, artists = model.artists, taste = library.taste
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
@@ -89,6 +91,12 @@ struct TasteView: View {
                     }
                 }
                 .buttonStyle(.plain).background(.white.opacity(0.07), in: .rect(cornerRadius: 22)).padding(.horizontal, 20)
+
+                VStack(alignment: .leading, spacing: 11) {
+                    Toggle("Tell me about new versions", isOn: $updates.isOn).fontWeight(.semibold).tint(.accent)
+                        .padding(.horizontal, 16).frame(minHeight: 58).background(.white.opacity(0.07), in: .rect(cornerRadius: 22)).padding(.horizontal, 20)
+                    note("This is Hum \(Updates.current). It asks GitHub once a day.")
+                }
             }
             // Keeps the last button clear of the tab bar and the mini player.
             .padding(.top, 14).padding(.bottom, 90)

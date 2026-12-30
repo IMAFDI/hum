@@ -61,10 +61,12 @@ class MainActivity : ComponentActivity() {
     /** Being connected is what starts the service that plays in the background. */
     override fun onStart() {
         super.onStart()
+        (application as HumApp).hum.updates.opened()
         controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
     }
 
     override fun onStop() {
+        (application as HumApp).hum.updates.closed()
         controller?.let(MediaController::releaseFuture)
         super.onStop()
     }
@@ -102,6 +104,7 @@ fun Root(screens: Screens = remember { Screens() }, animates: Boolean = false) {
         }
         screens.menu?.let { TrackMenuSheet(it) { screens.menu = null } }
         player.fixing?.let { WrongSongSheet(it) { player.fixing = null } }
+        player.renaming?.let { NameDialog(it) { player.renaming = null } }
         screens.editing?.let { step -> SetupScreen(step) { screens.editing = null } }
         if (screens.showsMove) MoveScreen { screens.showsMove = false }
         // The setup waits for the opening animation.

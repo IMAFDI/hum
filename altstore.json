@@ -1,0 +1,42 @@
+{
+  "name": "Hum",
+  "subtitle": "The music on YouTube, in a proper music player",
+  "iconURL": "https://raw.githubusercontent.com/IMAFDI/hum/main/docs/icon.png",
+  "headerURL": "https://raw.githubusercontent.com/IMAFDI/hum/main/docs/banner.jpg",
+  "website": "https://github.com/IMAFDI/hum",
+  "tintColor": "#FF7452",
+  "apps": [
+    {
+      "name": "Hum",
+      "bundleIdentifier": "io.github.imafdi.hum",
+      "developerName": "IMAFDI",
+      "subtitle": "The music on YouTube, in a proper music player",
+      "localizedDescription": "Plays YouTube videos as audio, in the background and with lock screen controls. Makes a Daily Mix from what you like, shows lyrics that follow the song, and brings your playlists from YouTube and Spotify. No account, no ads, no tracking.",
+      "iconURL": "https://raw.githubusercontent.com/IMAFDI/hum/main/docs/icon.png",
+      "tintColor": "#FF7452",
+      "category": "entertainment",
+      "screenshots": [
+        "https://raw.githubusercontent.com/IMAFDI/hum/main/docs/screens/ios-home.png",
+        "https://raw.githubusercontent.com/IMAFDI/hum/main/docs/screens/ios-player.png",
+        "https://raw.githubusercontent.com/IMAFDI/hum/main/docs/screens/ios-lyrics.png",
+        "https://raw.githubusercontent.com/IMAFDI/hum/main/docs/screens/ios-taste.png"
+      ],
+      "versions": [
+        {
+          "version": "1.1.0",
+          "buildVersion": "2",
+          "date": "2026-12-30",
+          "localizedDescription": "Better song and artist names, renaming, a notice about new versions, better suggestions and bug fixes.",
+          "downloadURL": "https://github.com/IMAFDI/hum/releases/download/v1.1.0/Hum.ipa",
+          "size": 1420725,
+          "minOSVersion": "26.1"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}

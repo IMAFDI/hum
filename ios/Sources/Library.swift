@@ -26,9 +26,16 @@ final class Library {
         var past: TasteModel.Past?
         /// Seconds between a video and the song its lyrics were timed for, set by the listener.
         var lyricOffsets: [String: Double]?
+        /// Names typed by the listener.
+        var names: [String: Names.Name]?
     }
 
-    private var contents = Contents() { didSet { save() } }
+    private var contents = Contents() {
+        didSet {
+            save()
+            if contents.playlists != oldValue.playlists { compareNames() }
+        }
+    }
     private let file: URL
     private(set) var saveError: String?
 
@@ -44,6 +51,8 @@ final class Library {
             let backup = file.deletingLastPathComponent().appending(path: "library-unreadable-\(Int(Date.now.timeIntervalSince1970)).json")
             try? FileManager.default.moveItem(at: file, to: backup)
         }
+        Names.shared.byHand = contents.names ?? [:]
+        compareNames()
     }
 
     func lyricOffset(of track: Track) -> Double? { contents.lyricOffsets?[track.id] }
@@ -52,6 +61,28 @@ final class Library {
         offsets[track.id] = seconds
         contents.lyricOffsets = offsets
     }
+
+    // MARK: Names
+
+    func isRenamed(_ track: Track) -> Bool { contents.names?[track.id] != nil }
+
+    /// Without a name, Hum's own is used again.
+    func rename(_ track: Track, to name: Names.Name?) {
+        var names = contents.names ?? [:]
+        names[track.id] = name
+        contents.names = names
+        Names.shared.byHand = names
+    }
+
+    private func compareNames() {
+        let lists = contents.playlists.map(\.tracks)
+        comparing?.cancel()
+        comparing = Task.detached(priority: .utility) {
+            let found = Names.compare(lists)
+            if !Task.isCancelled, found != Names.shared.fromLists { await MainActor.run { Names.shared.fromLists = found } }
+        }
+    }
+    @ObservationIgnored private var comparing: Task<Void, Never>?
 
     // MARK: Taste
 
@@ -148,7 +179,7 @@ final class Library {
 
     /// Most played songs of the last 30 days. Empty until there's enough to be worth showing.
     var onRepeat: [(track: Track, plays: Int)] {
-        let songs = (contents.plays ?? []).map(\.track).filter { $0.tag != "Podcast" }
+        let songs = (contents.plays ?? []).map(\.track).filter { !$0.isSpoken }
         var counts: [String: (track: Track, plays: Int)] = [:]
         for track in songs { counts[track.id, default: (track, 0)].plays += 1 }
         let top = counts.values.filter { $0.plays > 1 }.sorted { ($0.plays, $1.track.name) > ($1.plays, $0.track.name) }
@@ -158,7 +189,7 @@ final class Library {
     /// Artists by how much they're played and liked, with a song of theirs.
     var topArtists: [(name: String, track: Track)] {
         let tracks = ((contents.plays ?? []).map(\.track) + history + liked)
-            .filter { $0.tag != "Podcast" && $0.duration < TitleCleaner.longTrack && !TitleCleaner.isLabel($0.leadArtist) }
+            .filter { !$0.isSpoken && $0.duration < TitleCleaner.longTrack && !TitleCleaner.isLabel($0.leadArtist) }
         return Dictionary(grouping: tracks, by: \.leadArtist).sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }
             .prefix(10).map { ($0.key, $0.value[0]) }
     }

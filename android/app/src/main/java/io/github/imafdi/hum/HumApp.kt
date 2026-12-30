@@ -23,7 +23,7 @@ class HumApp : Application(), SingletonImageLoader.Factory {
 
 /** Everything the app is made of, wired together once. */
 class Hum(context: Context, folder: File, val store: Store) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val client: OkHttpClient = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
     val gate = Gate(store)
     val api = YouTubeApi(client, gate)
@@ -33,6 +33,8 @@ class Hum(context: Context, folder: File, val store: Store) {
     val lyrics = LyricsStore(client)
     val matcher = Matcher(api)
     val player = Player(context, library, AudioStream(client, gate), matcher, gate, store, scope, recommender::continuation)
+
+    val updates = Updates(context, client, store, scope) { player.isPlaying || player.pausedAt > System.currentTimeMillis() - 30 * 60_000 }
 
     init { Diary.store = store }
 }

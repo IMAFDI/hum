@@ -43,13 +43,14 @@ actor LyricsStore {
     }
 
     func lyrics(for track: Track) async -> Lyrics? {
-        if let hit = cache[track.id] { return hit }
-        guard !track.needsMatch, track.tag != "Podcast", track.duration < TitleCleaner.longTrack else { return nil }
+        let key = [track.id, track.name, track.by].joined(separator: "|") // another name finds other lyrics
+        if let hit = cache[key] { return hit }
+        guard !track.needsMatch, !track.isSpoken, track.duration < TitleCleaner.longTrack else { return nil }
         do {
             var found = Self.best(try await search(["track_name": track.name, "artist_name": track.leadArtist]), for: track, sameArtist: true)
             // The channel is often a film label, not the singer. Then the length has to prove it's the same song.
             if found?.isTimed != true { found = Self.best(try await search(["q": track.name]), for: track, sameArtist: false) ?? found }
-            cache[track.id] = .some(found)
+            cache[key] = .some(found)
             return found
         } catch { return nil } // Not remembered, so it's tried again next time.
     }

@@ -15,7 +15,15 @@ struct Track: Codable, Hashable, Identifiable {
     var leadArtist: String { by.split(separator: #/\s*[,&]\s*|\s+[xX]\s+|\s+and\s+(?!the\b)/#.ignoresCase(), maxSplits: 1).first.map(String.init) ?? by }
 
     private static let cleaned = OSAllocatedUnfairLock<[Track: CleanTitle]>(initialState: [:])
+    /// Talk of any kind, not music.
+    var isSpoken: Bool { tag == "Podcast" || clean.isSpoken }
+
     private var clean: CleanTitle {
+        var clean = cleanedTitle
+        if let better = Names.shared[id] { (clean.name, clean.artist) = (better.name, better.artist) }
+        return clean
+    }
+    private var cleanedTitle: CleanTitle {
         if let hit = Self.cleaned.withLock({ $0[self] }) { return hit }
         let result = TitleCleaner.clean(title: title, channel: artist, duration: duration)
         Self.cleaned.withLock { $0[self] = result }

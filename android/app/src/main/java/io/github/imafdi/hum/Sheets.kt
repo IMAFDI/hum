@@ -84,6 +84,8 @@ fun TrackMenuSheet(menu: TrackMenu, onClose: () -> Unit) {
                 if (!track.needsMatch) SheetRow("Share", Icons.share) {
                     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, track.link), null)); close()
                 }
+                SheetRow("Edit Name", Icons.pencil) { hum.player.renaming = track; close() }
+                SheetRow("Swap Name and Artist", Icons.swap) { hum.player.rename(track, Names.Name(track.by, track.name)); close() }
                 SheetRow("Not for Me", Icons.block) { part = "hide" }
                 menu.removal?.let { SheetRow(it.label, Icons.trash, Color(0xFFFF8A80)) { it.action(); close() } }
             }
@@ -100,6 +102,27 @@ fun SleepSheet(onClose: () -> Unit) {
             SheetRow(name, Icons.moon, isOn = player.sleep == value) { player.sleep = value; close() }
         }
     }
+}
+
+/** The dialog behind "Edit Name". */
+@Composable
+fun NameDialog(track: Track, onClose: () -> Unit) {
+    val hum = LocalHum.current
+    var name by remember { mutableStateOf(track.name) }
+    var artist by remember { mutableStateOf(track.by) }
+    AlertDialog(onClose, containerColor = Raised, title = { Title("Edit name") },
+        confirmButton = { TextButton({ onClose(); hum.player.rename(track, Names.Name(name.trim(), artist.trim().ifEmpty { track.by })) }, enabled = name.isNotBlank()) { Label("Save", 15.sp, FontWeight.Bold, Accent) } },
+        dismissButton = {
+            if (hum.library.isRenamed(track)) TextButton({ onClose(); hum.player.rename(track, null) }) { Label("Use Hum's Name", 15.sp, color = Accent) }
+            TextButton(onClose) { Label("Cancel", 15.sp, color = Accent) }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Label("On YouTube: ${track.title}", 15.sp, color = Soft, lines = 4)
+                androidx.compose.material3.OutlinedTextField(name, { name = it }, label = { Label("Name", 14.sp) }, singleLine = true)
+                androidx.compose.material3.OutlinedTextField(artist, { artist = it }, label = { Label("Artist", 14.sp) }, singleLine = true)
+            }
+        })
 }
 
 @Composable
